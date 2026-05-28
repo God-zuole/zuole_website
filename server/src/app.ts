@@ -5,6 +5,7 @@ import postsRouter from './routes/posts';
 import imagesRouter from './routes/images';
 import commentsRouter from './routes/comments';
 import adminRouter, { adminAuth } from './routes/admin';
+import hotTopicsRouter from './routes/hotTopics';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -24,6 +25,12 @@ app.use('/api/posts', (req, res, next) => {
 }, postsRouter);
 
 app.use('/api/images', adminAuth, imagesRouter);
+
+// Hot topics: GET public, write protected
+app.use('/api/hot-topics', (req, res, next) => {
+  if (req.method === 'GET') return next();
+  adminAuth(req, res, next);
+}, hotTopicsRouter);
 
 app.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);

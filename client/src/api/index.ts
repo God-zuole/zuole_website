@@ -107,3 +107,49 @@ export async function uploadImage(file: File, postId?: number): Promise<{ url: s
   });
   return data;
 }
+
+// Hot Topics API
+export interface HotTopicItem {
+  id?: number;
+  name: string;
+}
+
+export interface HotTopic {
+  id: number;
+  title: string;
+  columns: number;
+  theme: string;
+  items: HotTopicItem[];
+  created_at: string;
+}
+
+export interface HotTopicListItem {
+  id: number;
+  title: string;
+  columns: number;
+  theme: string;
+  created_at: string;
+}
+
+export async function getHotTopics(): Promise<HotTopicListItem[]> {
+  const { data } = await api.get('/hot-topics');
+  return data;
+}
+
+export async function getHotTopic(id: number): Promise<HotTopic> {
+  const { data } = await api.get(`/hot-topics/${id}`);
+  return data;
+}
+
+export async function createHotTopic(topic: { title: string; columns: number; theme: string; items: { name: string }[] }): Promise<{ id: number }> {
+  const { data } = await api.post('/hot-topics', topic);
+  return data;
+}
+
+export async function updateHotTopic(id: number, topic: { title: string; columns: number; theme: string; items: { name: string }[] }): Promise<void> {
+  await api.put(`/hot-topics/${id}`, topic);
+}
+
+export async function deleteHotTopic(id: number): Promise<void> {
+  await api.delete(`/hot-topics/${id}`);
+}

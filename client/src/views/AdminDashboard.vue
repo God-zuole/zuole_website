@@ -3,11 +3,30 @@
     <div class="dashboard-header">
       <h1>管理后台</h1>
       <div class="header-actions">
-        <router-link to="/admin/hot-topic" class="btn-hot-topic">热门话题管理</router-link>
+        <router-link to="/admin/hot-topic" class="btn-hot-topic">+ 发布话题</router-link>
         <router-link to="/admin/posts/new" class="btn-new">+ 新建文章</router-link>
       </div>
     </div>
 
+    <!-- Hot Topics Section -->
+    <h2 class="section-title">热门话题</h2>
+    <div v-if="loadingTopics" class="loading">加载中...</div>
+    <div v-else-if="hotTopics.length === 0" class="empty">暂无话题</div>
+    <div v-else class="post-list">
+      <div v-for="topic in hotTopics" :key="topic.id" class="post-item">
+        <div class="post-info">
+          <h3 class="post-title">{{ topic.title }}</h3>
+          <span class="post-date">{{ topic.columns }} 列 · {{ formatDate(topic.created_at) }}</span>
+        </div>
+        <div class="post-actions">
+          <router-link :to="`/admin/hot-topic/${topic.id}/edit`" class="btn-edit">编辑</router-link>
+          <button class="btn-delete" @click="handleDeleteTopic(topic.id)">删除</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Posts Section -->
+    <h2 class="section-title" style="margin-top: 2rem;">文章管理</h2>
     <div v-if="loading" class="loading">加载中...</div>
     <div v-else-if="posts.length === 0" class="empty">暂无文章</div>
     <div v-else class="post-list">
@@ -18,7 +37,7 @@
         </div>
         <div class="post-actions">
           <router-link :to="`/admin/posts/${post.id}/edit`" class="btn-edit">编辑</router-link>
-          <button class="btn-delete" @click="handleDelete(post.id)">删除</button>
+          <button class="btn-delete" @click="handleDeletePost(post.id)">删除</button>
         </div>
       </div>
     </div>
@@ -33,11 +52,13 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getPosts, deletePost, type PostListItem } from '../api';
+import { getPosts, deletePost, getHotTopics, deleteHotTopic, type PostListItem, type HotTopicListItem } from '../api';
 
 const posts = ref<PostListItem[]>([]);
+const hotTopics = ref<HotTopicListItem[]>([]);
 const page = ref(1);
 const loading = ref(true);
+const loadingTopics = ref(true);
 const totalPages = ref(0);
 
 async function loadPosts() {
@@ -51,12 +72,21 @@ async function loadPosts() {
   }
 }
 
+async function loadHotTopics() {
+  loadingTopics.value = true;
+  try {
+    hotTopics.value = await getHotTopics();
+  } finally {
+    loadingTopics.value = false;
+  }
+}
+
 function changePage(p: number) {
   page.value = p;
   loadPosts();
 }
 
-async function handleDelete(id: number) {
+async function handleDeletePost(id: number) {
   if (!confirm('确定删除这篇文章吗？')) return;
   try {
     await deletePost(id);
@@ -66,11 +96,24 @@ async function handleDelete(id: number) {
   }
 }
 
+async function handleDeleteTopic(id: number) {
+  if (!confirm('确定删除这个话题吗？')) return;
+  try {
+    await deleteHotTopic(id);
+    await loadHotTopics();
+  } catch {
+    alert('删除失败');
+  }
+}
+
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('zh-CN');
 }
 
-onMounted(loadPosts);
+onMounted(() => {
+  loadPosts();
+  loadHotTopics();
+});
 </script>
 
 <style scoped>
@@ -79,6 +122,12 @@ onMounted(loadPosts);
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
+}
+
+.section-title {
+  font-size: 1.1rem;
+  margin-bottom: 1rem;
+  color: var(--text-secondary);
 }
 
 .header-actions {
@@ -184,7 +233,7 @@ onMounted(loadPosts);
 .loading,
 .empty {
   text-align: center;
-  padding: 3rem;
+  padding: 2rem;
   color: var(--text-secondary);
 }
 

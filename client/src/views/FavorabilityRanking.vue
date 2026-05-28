@@ -1,60 +1,64 @@
 <template>
   <div class="favorability">
-    <div class="game-header">
-      <h1 class="title">好感度排名</h1>
-      <div class="mode-switch">
-        <button :class="['mode-btn', { active: mode === 'hot' }]" @click="switchMode('hot')">热门</button>
-        <button :class="['mode-btn', { active: mode === 'custom' }]" @click="switchMode('custom')">自定义</button>
-      </div>
-    </div>
-
-    <!-- Custom mode: add items -->
-    <div v-if="mode === 'custom'" class="custom-controls">
-      <div class="add-row">
-        <input v-model="newName" type="text" class="input" placeholder="输入容器名称" @keyup.enter="addItem" />
-        <button class="btn-add" @click="addItem" :disabled="!newName.trim()">添加</button>
-      </div>
-      <p class="hint">已添加 {{ items.length }} 个容器</p>
-    </div>
-
-    <!-- Game area (screenshot target) -->
-    <div ref="gameArea" class="game-area">
-      <div class="game-title-bar">
-        <span class="game-logo">好感度排名</span>
-        <span class="game-mode-tag">{{ mode === 'hot' ? '热门模式' : '自定义模式' }}</span>
-      </div>
-
-      <div v-if="items.length === 0" class="empty">暂无容器</div>
-
-      <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${columns}, 1fr)` }">
-        <div v-for="(item, index) in items" :key="item.id" class="item-card">
-          <!-- Container SVG -->
-          <div class="container-wrap">
-            <svg viewBox="0 0 80 120" class="container-svg">
-              <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
-                fill="none" stroke="#30363d" stroke-width="2" />
-              <clipPath :id="'clip-' + item.id">
-                <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
-              </clipPath>
-              <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
-                :fill="getFillColor(item.score)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
-              <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
-                {{ item.score }}
-              </text>
-            </svg>
+    <!-- Topic selector -->
+    <div class="topic-selector" v-if="!selectedTopic">
+      <h1 class="title">选择话题</h1>
+      <div v-if="loadingTopics" class="loading">加载中...</div>
+      <div v-else-if="topics.length === 0" class="empty">暂无话题，请先在后台发布</div>
+      <div v-else class="topic-grid">
+        <div v-for="topic in topics" :key="topic.id" class="topic-card" @click="selectTopic(topic.id)">
+          <h3 class="topic-title">{{ topic.title }}</h3>
+          <div class="topic-meta">
+            <span>{{ topic.columns }} 列</span>
+            <span>{{ formatDate(topic.created_at) }}</span>
           </div>
-          <div class="item-name">{{ item.name }}</div>
-          <div class="rank-badge" v-if="sorted && index < 3">#{{ index + 1 }}</div>
-          <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
         </div>
       </div>
     </div>
 
-    <!-- Actions -->
-    <div class="actions">
-      <button class="btn-sort" @click="sortByScore">按分数排序</button>
-      <button class="btn-share" @click="takeScreenshot">分享截图</button>
-      <button v-if="mode === 'custom' && items.length > 0" class="btn-clear" @click="clearAll">清空</button>
+    <!-- Game view -->
+    <div v-else>
+      <div class="game-header">
+        <div class="header-left">
+          <button class="btn-back" @click="selectedTopic = null">← 返回</button>
+          <h1 class="title">{{ selectedTopic.title }}</h1>
+        </div>
+      </div>
+
+      <!-- Game area (screenshot target) -->
+      <div ref="gameArea" class="game-area">
+        <div class="game-title-bar">
+          <span class="game-logo">{{ selectedTopic.title }}</span>
+        </div>
+
+        <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${selectedTopic.columns}, 1fr)` }">
+          <div v-for="item in items" :key="item.id" class="item-card">
+            <div class="container-wrap">
+              <svg viewBox="0 0 80 120" class="container-svg">
+                <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
+                  fill="none" stroke="#30363d" stroke-width="2" />
+                <clipPath :id="'clip-' + item.id">
+                  <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
+                </clipPath>
+                <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
+                  :fill="getFillColor(item.score)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
+                <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
+                  {{ item.score }}
+                </text>
+              </svg>
+            </div>
+            <div class="item-name">{{ item.name }}</div>
+            <div class="rank-badge" v-if="sorted && item.rank <= 3">#{{ item.rank }}</div>
+            <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <div class="actions">
+        <button class="btn-sort" @click="sortByScore">按分数排序</button>
+        <button class="btn-share" @click="takeScreenshot">分享截图</button>
+      </div>
     </div>
 
     <!-- Screenshot preview modal -->
@@ -63,7 +67,7 @@
         <h3 class="modal-title">截图预览</h3>
         <img :src="screenshotUrl" class="screenshot-preview" />
         <div class="modal-actions">
-          <a :href="screenshotUrl" download="favorability-ranking.png" class="btn-save">保存图片</a>
+          <a :href="screenshotUrl" :download="`${selectedTopic?.title || 'ranking'}.png`" class="btn-save">保存图片</a>
           <button class="btn-close" @click="screenshotUrl = ''">关闭</button>
         </div>
       </div>
@@ -74,83 +78,54 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
 import html2canvas from 'html2canvas';
+import { getHotTopics, getHotTopic, type HotTopicListItem, type HotTopic } from '../api';
 
-interface Item {
+interface GameItem {
   id: number;
   name: string;
   score: number;
+  rank: number;
 }
 
-interface HotTopic {
-  id: number;
-  title: string;
-  columns: number;
-  theme: string;
-  items: { name: string }[];
-}
-
-const mode = ref<'hot' | 'custom'>('hot');
-const newName = ref('');
+const topics = ref<HotTopicListItem[]>([]);
+const selectedTopic = ref<HotTopic | null>(null);
+const items = ref<GameItem[]>([]);
+const loadingTopics = ref(true);
+const sorted = ref(false);
 const screenshotUrl = ref('');
 const gameArea = ref<HTMLElement>();
-const sorted = ref(false);
-const columns = ref(5);
 
 let nextId = 1;
 
-// Default hot items
-const defaultHotItems = [
-  { name: '杯子' }, { name: '试管' }, { name: '烧杯' }, { name: '量筒' }, { name: '锥形瓶' },
-  { name: '滴管' }, { name: '酒精灯' }, { name: '漏斗' }, { name: '蒸发皿' }, { name: '坩埚' },
-];
-
-const items = ref<Item[]>([]);
-
-function initItems(names: { name: string }[]) {
-  items.value = names.map(n => ({ id: nextId++, name: n.name, score: 50 }));
-  sorted.value = false;
-}
-
-// Load hot topic from localStorage
-function loadHotTopic(): HotTopic | null {
+async function loadTopics() {
+  loadingTopics.value = true;
   try {
-    const data = localStorage.getItem('favorability_hot_topic');
-    return data ? JSON.parse(data) : null;
-  } catch { return null; }
-}
-
-function switchMode(m: 'hot' | 'custom') {
-  mode.value = m;
-  sorted.value = false;
-  if (m === 'hot') {
-    const topic = loadHotTopic();
-    if (topic) {
-      columns.value = topic.columns || 5;
-      initItems(topic.items);
-    } else {
-      columns.value = 5;
-      initItems(defaultHotItems);
-    }
-  } else {
-    columns.value = 5;
-    items.value = [];
+    topics.value = await getHotTopics();
+  } finally {
+    loadingTopics.value = false;
   }
 }
 
-function addItem() {
-  if (!newName.value.trim()) return;
-  items.value.push({ id: nextId++, name: newName.value.trim(), score: 50 });
-  newName.value = '';
+async function selectTopic(id: number) {
+  try {
+    const topic = await getHotTopic(id);
+    selectedTopic.value = topic;
+    items.value = (topic.items || []).map(item => ({
+      id: nextId++,
+      name: item.name,
+      score: 50,
+      rank: 0,
+    }));
+    sorted.value = false;
+  } catch {
+    alert('加载话题失败');
+  }
 }
 
 function sortByScore() {
   items.value.sort((a, b) => b.score - a.score);
+  items.value.forEach((item, i) => item.rank = i + 1);
   sorted.value = true;
-}
-
-function clearAll() {
-  items.value = [];
-  sorted.value = false;
 }
 
 function getFillColor(score: number): string {
@@ -159,6 +134,10 @@ function getFillColor(score: number): string {
   if (score <= 70) return '#58a6ff';
   if (score <= 90) return '#3fb950';
   return '#2ea043';
+}
+
+function formatDate(dateStr: string): string {
+  return new Date(dateStr).toLocaleDateString('zh-CN');
 }
 
 async function takeScreenshot() {
@@ -174,16 +153,7 @@ async function takeScreenshot() {
   }
 }
 
-onMounted(() => {
-  const topic = loadHotTopic();
-  if (topic) {
-    columns.value = topic.columns || 5;
-    initItems(topic.items);
-  } else {
-    columns.value = 5;
-    initItems(defaultHotItems);
-  }
-});
+onMounted(loadTopics);
 </script>
 
 <style scoped>
@@ -192,6 +162,45 @@ onMounted(() => {
   margin: 0 auto;
 }
 
+.title {
+  font-size: 1.5rem;
+}
+
+/* Topic selector */
+.topic-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.topic-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 1.25rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.topic-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+}
+
+.topic-title {
+  font-size: 1.1rem;
+  margin-bottom: 0.5rem;
+}
+
+.topic-meta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Game view */
 .game-header {
   display: flex;
   align-items: center;
@@ -199,78 +208,24 @@ onMounted(() => {
   margin-bottom: 1.5rem;
 }
 
-.title {
-  font-size: 1.5rem;
-}
-
-.mode-switch {
+.header-left {
   display: flex;
-  gap: 0.25rem;
+  align-items: center;
+  gap: 1rem;
+}
+
+.btn-back {
   background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.2rem;
-}
-
-.mode-btn {
-  background: transparent;
-  color: var(--text-secondary);
-  border: none;
-  padding: 0.4rem 1rem;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.mode-btn.active {
-  background: var(--accent);
-  color: white;
-}
-
-.custom-controls {
-  margin-bottom: 1.5rem;
-}
-
-.add-row {
-  display: flex;
-  gap: 0.5rem;
-  margin-bottom: 0.5rem;
-}
-
-.input {
-  flex: 1;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 0.6rem 0.75rem;
   color: var(--text-primary);
-  font-size: 0.9rem;
-}
-
-.input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
-.btn-add {
-  background: var(--success);
-  color: white;
-  border: none;
-  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.8rem;
   border-radius: 6px;
   font-size: 0.85rem;
   cursor: pointer;
 }
 
-.btn-add:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
-
-.hint {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
+.btn-back:hover {
+  border-color: var(--accent);
 }
 
 .game-area {
@@ -294,14 +249,6 @@ onMounted(() => {
   font-size: 1.1rem;
   font-weight: 700;
   color: var(--accent);
-}
-
-.game-mode-tag {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  background: var(--bg-tertiary);
-  padding: 0.2rem 0.6rem;
-  border-radius: 10px;
 }
 
 .items-grid {
@@ -371,8 +318,7 @@ onMounted(() => {
 }
 
 .btn-sort,
-.btn-share,
-.btn-clear {
+.btn-share {
   padding: 0.6rem 1.25rem;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -400,20 +346,10 @@ onMounted(() => {
   background: var(--success-hover);
 }
 
-.btn-clear {
-  background: transparent;
-  color: #f85149;
-  border: 1px solid #f85149;
-}
-
-.btn-clear:hover {
-  background: #f85149;
-  color: white;
-}
-
+.loading,
 .empty {
   text-align: center;
-  padding: 2rem;
+  padding: 3rem;
   color: var(--text-secondary);
 }
 
