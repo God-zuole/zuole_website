@@ -1,9 +1,6 @@
-import dotenv from 'dotenv';
-import path from 'path';
-dotenv.config({ path: path.resolve(__dirname, '../../.env') });
-
 import express from 'express';
 import cors from 'cors';
+import path from 'path';
 import postsRouter from './routes/posts';
 import imagesRouter from './routes/images';
 import commentsRouter from './routes/comments';
@@ -18,7 +15,7 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Public routes
 app.use('/api/admin', adminRouter);
-app.use('/api/posts', commentsRouter); // GET comments are public
+app.use('/api/posts', commentsRouter);
 
 // Protected routes (write operations)
 app.use('/api/posts', (req, res, next) => {
