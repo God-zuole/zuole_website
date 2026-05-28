@@ -19,6 +19,11 @@ const router = createRouter({
       component: () => import('../views/AboutView.vue'),
     },
     {
+      path: '/games/favorability',
+      name: 'favorability',
+      component: () => import('../views/FavorabilityRanking.vue'),
+    },
+    {
       path: '/admin',
       name: 'admin-login',
       component: () => import('../views/AdminLogin.vue'),
