@@ -51,23 +51,23 @@ mysql -u root -p < server/schema.sql
 
 如果 MySQL 有密码，会提示输入密码。这会自动创建 `zuole_blog` 数据库和 `posts`、`images`、`comments` 三张表。
 
-### 5. 配置数据库连接（可选）
+### 5. 配置数据库连接
 
-默认连接配置：
-- Host: `localhost`
-- Port: `3306`
-- User: `root`
-- Password: （空）
-- Database: `zuole_blog`
-
-如需修改，设置环境变量：
+复制 `.env.example` 为 `.env` 并修改数据库密码：
 
 ```bash
-export DB_HOST=localhost
-export DB_PORT=3306
-export DB_USER=root
-export DB_PASSWORD=your_password
-export DB_NAME=zuole_blog
+cp .env.example .env
+```
+
+编辑 `.env` 文件：
+
+```env
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=your_password
+DB_NAME=zuole_blog
+PORT=4000
 ```
 
 ### 6. 启动后端
