@@ -4,7 +4,6 @@ dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 import express from 'express';
 import cors from 'cors';
-import path from 'path';
 import postsRouter from './routes/posts';
 import imagesRouter from './routes/images';
 import commentsRouter from './routes/comments';
