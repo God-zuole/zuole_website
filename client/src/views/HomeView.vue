@@ -1,0 +1,102 @@
+<template>
+  <div class="home">
+    <h1 class="page-title">最新博文</h1>
+    <div v-if="loading" class="loading">加载中...</div>
+    <div v-else-if="posts.length === 0" class="empty">暂无文章</div>
+    <div v-else class="post-list">
+      <PostCard v-for="post in posts" :key="post.id" :post="post" />
+    </div>
+    <div v-if="totalPages > 1" class="pagination">
+      <button :disabled="page <= 1" @click="changePage(page - 1)">上一页</button>
+      <span class="page-info">{{ page }} / {{ totalPages }}</span>
+      <button :disabled="page >= totalPages" @click="changePage(page + 1)">下一页</button>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue';
+import { getPosts, type PostListItem } from '../api';
+import PostCard from '../components/PostCard.vue';
+
+const posts = ref<PostListItem[]>([]);
+const page = ref(1);
+const total = ref(0);
+const loading = ref(true);
+const pageSize = 10;
+
+const totalPages = ref(0);
+
+async function loadPosts() {
+  loading.value = true;
+  try {
+    const res = await getPosts(page.value, pageSize);
+    posts.value = res.data;
+    total.value = res.total;
+    totalPages.value = Math.ceil(res.total / pageSize);
+  } finally {
+    loading.value = false;
+  }
+}
+
+function changePage(p: number) {
+  page.value = p;
+  loadPosts();
+}
+
+onMounted(loadPosts);
+</script>
+
+<style scoped>
+.page-title {
+  font-size: 1.5rem;
+  margin-bottom: 1.5rem;
+  color: var(--text-primary);
+}
+
+.post-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.loading,
+.empty {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-secondary);
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.pagination button {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.875rem;
+  transition: border-color 0.2s;
+}
+
+.pagination button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.pagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.page-info {
+  font-family: var(--font-mono);
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+</style>
