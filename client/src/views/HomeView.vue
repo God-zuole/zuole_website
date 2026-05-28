@@ -18,6 +18,9 @@
         <button :disabled="page >= totalPages" @click="changePage(page + 1)">下一页</button>
       </div>
     </main>
+    <aside class="sidebar-right">
+      <SidebarWidgets />
+    </aside>
   </div>
 </template>
 
@@ -28,6 +31,7 @@ import PostCard from '../components/PostCard.vue';
 import SidebarProfile from '../components/SidebarProfile.vue';
 import SidebarNav from '../components/SidebarNav.vue';
 import SidebarRecent from '../components/SidebarRecent.vue';
+import SidebarWidgets from '../components/SidebarWidgets.vue';
 
 const posts = ref<PostListItem[]>([]);
 const recentPosts = ref<PostListItem[]>([]);
@@ -83,6 +87,16 @@ onMounted(loadPosts);
   min-width: 0;
 }
 
+.sidebar-right {
+  width: 220px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  position: sticky;
+  top: 72px;
+}
+
 .page-title {
   font-size: 1.5rem;
   margin-bottom: 1.5rem;
@@ -133,6 +147,12 @@ onMounted(loadPosts);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--text-secondary);
+}
+
+@media (max-width: 1024px) {
+  .sidebar-right {
+    display: none;
+  }
 }
 
 @media (max-width: 768px) {
