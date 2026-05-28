@@ -46,6 +46,12 @@ const router = createRouter({
       component: () => import('../views/AdminPostEdit.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/admin/hot-topic',
+      name: 'admin-hot-topic',
+      component: () => import('../views/AdminHotTopic.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 });
 

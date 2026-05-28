@@ -26,28 +26,25 @@
 
       <div v-if="items.length === 0" class="empty">暂无容器</div>
 
-      <div class="items-grid">
-        <div v-for="(item, index) in sortedItems" :key="item.id" class="item-card">
+      <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${columns}, 1fr)` }">
+        <div v-for="(item, index) in items" :key="item.id" class="item-card">
           <!-- Container SVG -->
           <div class="container-wrap">
             <svg viewBox="0 0 80 120" class="container-svg">
-              <!-- Cup shape -->
               <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
                 fill="none" stroke="#30363d" stroke-width="2" />
-              <!-- Fill level -->
               <clipPath :id="'clip-' + item.id">
                 <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
               </clipPath>
               <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
-                :fill="getFillColor(item.score)" clip-path="" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
-              <!-- Score text -->
+                :fill="getFillColor(item.score)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
               <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
                 {{ item.score }}
               </text>
             </svg>
           </div>
           <div class="item-name">{{ item.name }}</div>
-          <div class="rank-badge" v-if="index < 3">#{{ index + 1 }}</div>
+          <div class="rank-badge" v-if="sorted && index < 3">#{{ index + 1 }}</div>
           <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
         </div>
       </div>
@@ -75,7 +72,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, onMounted } from 'vue';
 import html2canvas from 'html2canvas';
 
 interface Item {
@@ -84,24 +81,58 @@ interface Item {
   score: number;
 }
 
+interface HotTopic {
+  id: number;
+  title: string;
+  columns: number;
+  theme: string;
+  items: { name: string }[];
+}
+
 const mode = ref<'hot' | 'custom'>('hot');
 const newName = ref('');
 const screenshotUrl = ref('');
 const gameArea = ref<HTMLElement>();
+const sorted = ref(false);
+const columns = ref(5);
 
 let nextId = 1;
 
-const hotNames = ['杯子', '试管', '烧杯', '量筒', '锥形瓶', '滴管', '酒精灯', '漏斗', '蒸发皿', '坩埚'];
+// Default hot items
+const defaultHotItems = [
+  { name: '杯子' }, { name: '试管' }, { name: '烧杯' }, { name: '量筒' }, { name: '锥形瓶' },
+  { name: '滴管' }, { name: '酒精灯' }, { name: '漏斗' }, { name: '蒸发皿' }, { name: '坩埚' },
+];
 
-const items = ref<Item[]>(hotNames.map(name => ({ id: nextId++, name, score: 50 })));
+const items = ref<Item[]>([]);
 
-const sortedItems = computed(() => [...items.value].sort((a, b) => b.score - a.score));
+function initItems(names: { name: string }[]) {
+  items.value = names.map(n => ({ id: nextId++, name: n.name, score: 50 }));
+  sorted.value = false;
+}
+
+// Load hot topic from localStorage
+function loadHotTopic(): HotTopic | null {
+  try {
+    const data = localStorage.getItem('favorability_hot_topic');
+    return data ? JSON.parse(data) : null;
+  } catch { return null; }
+}
 
 function switchMode(m: 'hot' | 'custom') {
   mode.value = m;
+  sorted.value = false;
   if (m === 'hot') {
-    items.value = hotNames.map(name => ({ id: nextId++, name, score: 50 }));
+    const topic = loadHotTopic();
+    if (topic) {
+      columns.value = topic.columns || 5;
+      initItems(topic.items);
+    } else {
+      columns.value = 5;
+      initItems(defaultHotItems);
+    }
   } else {
+    columns.value = 5;
     items.value = [];
   }
 }
@@ -114,10 +145,12 @@ function addItem() {
 
 function sortByScore() {
   items.value.sort((a, b) => b.score - a.score);
+  sorted.value = true;
 }
 
 function clearAll() {
   items.value = [];
+  sorted.value = false;
 }
 
 function getFillColor(score: number): string {
@@ -136,10 +169,21 @@ async function takeScreenshot() {
       scale: 2,
     });
     screenshotUrl.value = canvas.toDataURL('image/png');
-  } catch (err) {
+  } catch {
     alert('截图失败');
   }
 }
+
+onMounted(() => {
+  const topic = loadHotTopic();
+  if (topic) {
+    columns.value = topic.columns || 5;
+    initItems(topic.items);
+  } else {
+    columns.value = 5;
+    initItems(defaultHotItems);
+  }
+});
 </script>
 
 <style scoped>
@@ -262,7 +306,6 @@ async function takeScreenshot() {
 
 .items-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
   gap: 1rem;
 }
 
@@ -440,13 +483,13 @@ async function takeScreenshot() {
 
 @media (max-width: 768px) {
   .items-grid {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, 1fr) !important;
   }
 }
 
 @media (max-width: 480px) {
   .items-grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, 1fr) !important;
   }
 }
 </style>

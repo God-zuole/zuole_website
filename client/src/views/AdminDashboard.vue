@@ -2,7 +2,10 @@
   <div class="admin-dashboard">
     <div class="dashboard-header">
       <h1>管理后台</h1>
-      <router-link to="/admin/posts/new" class="btn-new">+ 新建文章</router-link>
+      <div class="header-actions">
+        <router-link to="/admin/hot-topic" class="btn-hot-topic">热门话题管理</router-link>
+        <router-link to="/admin/posts/new" class="btn-new">+ 新建文章</router-link>
+      </div>
     </div>
 
     <div v-if="loading" class="loading">加载中...</div>
@@ -76,6 +79,26 @@ onMounted(loadPosts);
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1.5rem;
+}
+
+.header-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.btn-hot-topic {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  text-decoration: none;
+  border: 1px solid var(--border);
+}
+
+.btn-hot-topic:hover {
+  border-color: var(--accent);
+  text-decoration: none;
 }
 
 .btn-new {
