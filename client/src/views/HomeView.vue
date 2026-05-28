@@ -1,16 +1,23 @@
 <template>
   <div class="home">
-    <h1 class="page-title">最新博文</h1>
-    <div v-if="loading" class="loading">加载中...</div>
-    <div v-else-if="posts.length === 0" class="empty">暂无文章</div>
-    <div v-else class="post-list">
-      <PostCard v-for="post in posts" :key="post.id" :post="post" />
-    </div>
-    <div v-if="totalPages > 1" class="pagination">
-      <button :disabled="page <= 1" @click="changePage(page - 1)">上一页</button>
-      <span class="page-info">{{ page }} / {{ totalPages }}</span>
-      <button :disabled="page >= totalPages" @click="changePage(page + 1)">下一页</button>
-    </div>
+    <aside class="sidebar">
+      <SidebarProfile :post-count="total" />
+      <SidebarNav />
+      <SidebarRecent :posts="recentPosts" />
+    </aside>
+    <main class="main-area">
+      <h1 class="page-title">最新博文</h1>
+      <div v-if="loading" class="loading">加载中...</div>
+      <div v-else-if="posts.length === 0" class="empty">暂无文章</div>
+      <div v-else class="post-list">
+        <PostCard v-for="post in posts" :key="post.id" :post="post" />
+      </div>
+      <div v-if="totalPages > 1" class="pagination">
+        <button :disabled="page <= 1" @click="changePage(page - 1)">上一页</button>
+        <span class="page-info">{{ page }} / {{ totalPages }}</span>
+        <button :disabled="page >= totalPages" @click="changePage(page + 1)">下一页</button>
+      </div>
+    </main>
   </div>
 </template>
 
@@ -18,8 +25,12 @@
 import { ref, onMounted } from 'vue';
 import { getPosts, type PostListItem } from '../api';
 import PostCard from '../components/PostCard.vue';
+import SidebarProfile from '../components/SidebarProfile.vue';
+import SidebarNav from '../components/SidebarNav.vue';
+import SidebarRecent from '../components/SidebarRecent.vue';
 
 const posts = ref<PostListItem[]>([]);
+const recentPosts = ref<PostListItem[]>([]);
 const page = ref(1);
 const total = ref(0);
 const loading = ref(true);
@@ -34,6 +45,9 @@ async function loadPosts() {
     posts.value = res.data;
     total.value = res.total;
     totalPages.value = Math.ceil(res.total / pageSize);
+    if (page.value === 1) {
+      recentPosts.value = res.data.slice(0, 5);
+    }
   } finally {
     loading.value = false;
   }
@@ -48,6 +62,27 @@ onMounted(loadPosts);
 </script>
 
 <style scoped>
+.home {
+  display: flex;
+  gap: 1.5rem;
+  align-items: flex-start;
+}
+
+.sidebar {
+  width: 260px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  position: sticky;
+  top: 72px;
+}
+
+.main-area {
+  flex: 1;
+  min-width: 0;
+}
+
 .page-title {
   font-size: 1.5rem;
   margin-bottom: 1.5rem;
@@ -98,5 +133,22 @@ onMounted(loadPosts);
   font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--text-secondary);
+}
+
+@media (max-width: 768px) {
+  .home {
+    flex-direction: column;
+  }
+  .sidebar {
+    width: 100%;
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+  .sidebar > * {
+    flex: 1;
+    min-width: 200px;
+  }
 }
 </style>
