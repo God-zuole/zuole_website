@@ -4,6 +4,27 @@ const api = axios.create({
   baseURL: '/api',
 });
 
+// Add auth token to requests if available
+api.interceptors.request.use((config) => {
+  const token = localStorage.getItem('admin_token');
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+  }
+  return config;
+});
+
+// Handle 401 responses
+api.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response?.status === 401 && window.location.pathname.startsWith('/admin')) {
+      localStorage.removeItem('admin_token');
+      window.location.href = '/admin';
+    }
+    return Promise.reject(error);
+  }
+);
+
 export interface Post {
   id: number;
   title: string;
@@ -37,6 +58,7 @@ export interface PaginatedResponse<T> {
   pageSize: number;
 }
 
+// Public API
 export async function getPosts(page = 1, pageSize = 10): Promise<PaginatedResponse<PostListItem>> {
   const { data } = await api.get('/posts', { params: { page, pageSize } });
   return data;
@@ -54,5 +76,34 @@ export async function getComments(postId: number): Promise<Comment[]> {
 
 export async function createComment(postId: number, nickname: string, content: string): Promise<{ id: number }> {
   const { data } = await api.post(`/posts/${postId}/comments`, { nickname, content });
+  return data;
+}
+
+// Admin API
+export async function adminLogin(password: string): Promise<{ token: string }> {
+  const { data } = await api.post('/admin/login', { password });
+  return data;
+}
+
+export async function createPost(post: { title: string; content: string; summary?: string; cover_image?: string }): Promise<{ id: number }> {
+  const { data } = await api.post('/posts', post);
+  return data;
+}
+
+export async function updatePost(id: number, post: { title: string; content: string; summary?: string; cover_image?: string }): Promise<void> {
+  await api.put(`/posts/${id}`, post);
+}
+
+export async function deletePost(id: number): Promise<void> {
+  await api.delete(`/posts/${id}`);
+}
+
+export async function uploadImage(file: File, postId?: number): Promise<{ url: string; filename: string }> {
+  const formData = new FormData();
+  formData.append('image', file);
+  if (postId) formData.append('post_id', String(postId));
+  const { data } = await api.post('/images/upload', formData, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  });
   return data;
 }

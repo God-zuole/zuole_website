@@ -18,7 +18,36 @@ const router = createRouter({
       name: 'about',
       component: () => import('../views/AboutView.vue'),
     },
+    {
+      path: '/admin',
+      name: 'admin-login',
+      component: () => import('../views/AdminLogin.vue'),
+    },
+    {
+      path: '/admin/dashboard',
+      name: 'admin-dashboard',
+      component: () => import('../views/AdminDashboard.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/admin/posts/new',
+      name: 'admin-post-new',
+      component: () => import('../views/AdminPostEdit.vue'),
+      meta: { requiresAuth: true },
+    },
+    {
+      path: '/admin/posts/:id/edit',
+      name: 'admin-post-edit',
+      component: () => import('../views/AdminPostEdit.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
+});
+
+router.beforeEach((to) => {
+  if (to.meta.requiresAuth && !localStorage.getItem('admin_token')) {
+    return { name: 'admin-login' };
+  }
 });
 
 export default router;
