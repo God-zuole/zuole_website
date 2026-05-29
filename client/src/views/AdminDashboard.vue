@@ -15,13 +15,11 @@
     <div v-else class="post-list">
       <div v-for="topic in pendingTopics" :key="topic.id" class="post-item pending-item">
         <div class="post-info">
-          <h3 class="post-title" @click="previewTopic(topic.id)" style="cursor:pointer; color:var(--accent)">
-            {{ topic.title }}
-          </h3>
+          <h3 class="post-title">{{ topic.title }}</h3>
           <span class="post-date">{{ topic.columns }} 列 · {{ formatDate(topic.created_at) }}</span>
         </div>
         <div class="post-actions">
-          <button class="btn-preview" @click="previewTopic(topic.id)">预览</button>
+          <router-link :to="`/games/favorability?edit=${topic.id}`" class="btn-edit">编辑</router-link>
           <button class="btn-approve" @click="handleReview(topic.id, 'approved')">通过</button>
           <button class="btn-reject" @click="handleReview(topic.id, 'rejected')">拒绝</button>
         </div>
@@ -39,7 +37,7 @@
           <span class="post-date">{{ topic.columns }} 列 · {{ formatDate(topic.created_at) }}</span>
         </div>
         <div class="post-actions">
-          <router-link :to="`/admin/hot-topic/${topic.id}/edit`" class="btn-edit">编辑</router-link>
+          <router-link :to="`/games/favorability?edit=${topic.id}`" class="btn-edit">编辑</router-link>
           <button class="btn-delete" @click="handleDeleteTopic(topic.id)">删除</button>
         </div>
       </div>
@@ -67,45 +65,16 @@
       <span class="page-info">{{ page }} / {{ totalPages }}</span>
       <button :disabled="page >= totalPages" @click="changePage(page + 1)">下一页</button>
     </div>
-
-    <!-- Preview Modal -->
-    <div v-if="previewData" class="modal-overlay" @click.self="previewData = null">
-      <div class="modal">
-        <h3 class="modal-title">话题预览</h3>
-        <div class="preview-scoring-area">
-          <div class="preview-title">{{ previewData.title }}</div>
-          <div class="preview-grid" :style="{ display: 'grid', 'grid-template-columns': `repeat(${previewData.columns}, 1fr)`, gap: '1rem' }">
-            <div v-for="item in previewData.items" :key="item.name" class="preview-item">
-              <div class="preview-container">
-                <svg viewBox="0 0 80 120" class="preview-svg">
-                  <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
-                    fill="none" stroke="#30363d" stroke-width="2" />
-                  <rect x="10" y="20" width="60" height="90" rx="0"
-                    :fill="item.fill_color || previewData.fill_color || '#58a6ff'" opacity="0.5" />
-                  <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="14" font-weight="bold">
-                    {{ item.name }}
-                  </text>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div class="modal-actions">
-          <button class="btn-close" @click="previewData = null">关闭</button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getPosts, deletePost, getHotTopics, getPendingHotTopics, getHotTopic, deleteHotTopic, reviewHotTopic, type PostListItem, type HotTopicListItem, type HotTopic } from '../api';
+import { getPosts, deletePost, getHotTopics, getPendingHotTopics, deleteHotTopic, reviewHotTopic, type PostListItem, type HotTopicListItem } from '../api';
 
 const posts = ref<PostListItem[]>([]);
 const hotTopics = ref<HotTopicListItem[]>([]);
 const pendingTopics = ref<HotTopicListItem[]>([]);
-const previewData = ref<HotTopic | null>(null);
 const page = ref(1);
 const loading = ref(true);
 const loadingTopics = ref(true);
@@ -141,14 +110,6 @@ async function loadPendingTopics() {
   }
 }
 
-async function previewTopic(id: number) {
-  try {
-    previewData.value = await getHotTopic(id);
-  } catch {
-    alert('加载失败');
-  }
-}
-
 function changePage(p: number) {
   page.value = p;
   loadPosts();
@@ -181,7 +142,6 @@ async function handleReview(id: number, status: 'approved' | 'rejected') {
     await reviewHotTopic(id, status);
     await loadPendingTopics();
     if (status === 'approved') await loadHotTopics();
-    if (previewData.value?.id === id) previewData.value = null;
   } catch {
     alert('操作失败');
   }
@@ -301,21 +261,6 @@ onMounted(() => {
   text-decoration: none;
 }
 
-.btn-preview {
-  background: var(--bg-tertiary);
-  color: var(--accent);
-  border: 1px solid var(--accent);
-  padding: 0.4rem 0.8rem;
-  border-radius: 4px;
-  font-size: 0.85rem;
-  cursor: pointer;
-}
-
-.btn-preview:hover {
-  background: var(--accent);
-  color: white;
-}
-
 .btn-approve {
   background: var(--success);
   color: white;
@@ -397,87 +342,5 @@ onMounted(() => {
   font-family: var(--font-mono);
   font-size: 0.875rem;
   color: var(--text-secondary);
-}
-
-/* Preview Modal */
-.modal-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.7);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 1000;
-}
-
-.modal {
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 1.5rem;
-  max-width: 90vw;
-  max-height: 90vh;
-  overflow: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.modal-title {
-  font-size: 1.1rem;
-}
-
-.preview-scoring-area {
-  background: var(--bg-primary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1.5rem;
-  min-width: 400px;
-}
-
-.preview-title {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--accent);
-  text-align: center;
-  margin-bottom: 1.25rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.preview-grid {
-  width: 100%;
-}
-
-.preview-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.preview-container {
-  width: 80px;
-  height: 120px;
-}
-
-.preview-svg {
-  width: 100%;
-  height: 100%;
-}
-
-.modal-actions {
-  display: flex;
-  gap: 0.75rem;
-  justify-content: flex-end;
-}
-
-.btn-close {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  padding: 0.5rem 1.25rem;
-  border-radius: 6px;
-  font-size: 0.9rem;
-  cursor: pointer;
 }
 </style>

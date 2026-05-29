@@ -96,7 +96,7 @@
         <button class="btn-sort" @click="sortCustom">按分数排序</button>
         <button class="btn-share" @click="takeScreenshot">分享截图</button>
         <button class="btn-submit" @click="submitCustom" :disabled="submitting">
-          {{ submitting ? '提交中...' : '提交审核' }}
+          {{ submitting ? '保存中...' : (editingTopicId ? '保存更新' : '提交审核') }}
         </button>
       </div>
 
@@ -160,8 +160,11 @@
 
 <script setup lang="ts">
 import { ref, reactive, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import html2canvas from 'html2canvas';
-import { getHotTopics, getHotTopic, submitHotTopic, type HotTopicListItem, type HotTopic } from '../api';
+import { getHotTopics, getHotTopic, submitHotTopic, updateHotTopic, type HotTopicListItem, type HotTopic } from '../api';
+
+const route = useRoute();
 
 interface GameItem {
   id: number;
@@ -213,6 +216,8 @@ let nextId = 1;
 const newContainerName = ref('');
 const customItems = ref<GameItem[]>([]);
 const customSorted = ref(false);
+
+const editingTopicId = ref<number | null>(null);
 
 const customForm = reactive({
   title: '',
@@ -289,6 +294,27 @@ function sortCustom() {
   customSorted.value = true;
 }
 
+async function loadTopicForEdit(id: number) {
+  try {
+    const topic = await getHotTopic(id);
+    editingTopicId.value = id;
+    customForm.title = topic.title;
+    customForm.columns = topic.columns;
+    customForm.fill_color = topic.fill_color || '#58a6ff';
+    customItems.value = (topic.items || []).map(item => ({
+      id: nextId++,
+      name: item.name,
+      fill_color: item.fill_color || topic.fill_color,
+      score: 0,
+      rank: 0,
+    }));
+    showCustom.value = true;
+    tab.value = 'custom';
+  } catch {
+    alert('加载话题失败');
+  }
+}
+
 async function submitCustom() {
   const validItems = customItems.value.filter(i => i.name.trim());
   if (!customForm.title.trim() || validItems.length === 0) {
@@ -299,13 +325,20 @@ async function submitCustom() {
   submitMsg.value = '';
   submitError.value = '';
   try {
-    const res = await submitHotTopic({
+    const payload = {
       title: customForm.title,
       columns: customForm.columns,
+      theme: 'custom',
       fill_color: customForm.fill_color,
       items: validItems.map(i => ({ name: i.name, fill_color: i.fill_color || undefined })),
-    });
-    submitMsg.value = res.message || '提交成功，等待审核';
+    };
+    if (editingTopicId.value) {
+      await updateHotTopic(editingTopicId.value, payload);
+      submitMsg.value = '更新成功';
+    } else {
+      const res = await submitHotTopic(payload);
+      submitMsg.value = res.message || '提交成功，等待审核';
+    }
   } catch (e: any) {
     submitError.value = e.response?.data?.error || '提交失败';
   } finally {
@@ -369,7 +402,13 @@ async function takeScreenshot() {
   }
 }
 
-onMounted(loadTopics);
+onMounted(() => {
+  loadTopics();
+  const editId = route.query.edit;
+  if (editId) {
+    loadTopicForEdit(Number(editId));
+  }
+});
 </script>
 
 <style scoped>
