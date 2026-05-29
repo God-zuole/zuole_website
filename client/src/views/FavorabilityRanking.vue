@@ -22,69 +22,94 @@
       </div>
     </div>
 
-    <!-- Custom form -->
-    <div v-if="showCustom && !selectedTopic" class="custom-form">
+    <!-- Custom mode -->
+    <div v-if="showCustom && !selectedTopic">
       <div class="form-header">
         <h1 class="page-title">自定义话题</h1>
         <button class="btn-back" @click="showCustom = false; tab = 'hot'">← 返回</button>
       </div>
 
-      <div class="form-group">
-        <label>话题标题</label>
-        <input v-model="customForm.title" type="text" class="input" placeholder="如：我的最爱排名" />
-      </div>
-
-      <div class="form-group">
-        <label>每行展示数量</label>
-        <div class="columns-select">
-          <button v-for="n in [3, 4, 5, 6]" :key="n"
-            :class="['col-btn', { active: customForm.columns === n }]"
-            @click="customForm.columns = n">{{ n }} 列</button>
+      <!-- Settings bar -->
+      <div class="settings-bar">
+        <div class="setting-item">
+          <label>标题</label>
+          <input v-model="customForm.title" type="text" class="input-sm" placeholder="话题标题" />
+        </div>
+        <div class="setting-item">
+          <label>每行</label>
+          <select v-model.number="customForm.columns" class="select-sm">
+            <option v-for="n in 10" :key="n" :value="n">{{ n }}</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>颜色</label>
+          <input v-model="customForm.fill_color" type="color" class="color-picker-sm" />
         </div>
       </div>
 
-      <div class="form-group">
-        <label>默认填充颜色</label>
-        <div class="color-row">
-          <input v-model="customForm.fill_color" type="color" class="color-picker" />
-          <span class="color-value">{{ customForm.fill_color }}</span>
-        </div>
+      <!-- Add container -->
+      <div class="add-bar">
+        <input v-model="newContainerName" type="text" class="input-sm add-input" placeholder="输入容器名称，回车添加"
+          @keyup.enter="addContainer" />
+        <button class="btn-add" @click="addContainer" :disabled="!newContainerName.trim()">+ 添加</button>
       </div>
 
-      <div class="form-group">
-        <label>容器列表（{{ customForm.items.length }} 个）</label>
-        <div class="items-list">
-          <div v-for="(item, index) in customForm.items" :key="index" class="item-row">
-            <span class="item-index">#{{ index + 1 }}</span>
-            <input v-model="item.name" type="text" class="input item-input" placeholder="容器名称" />
-            <input v-model="item.fill_color" type="color" class="color-mini" :title="item.fill_color || '使用默认色'" />
-            <button class="btn-remove" @click="customForm.items.splice(index, 1)">✕</button>
+      <!-- Live game area -->
+      <div ref="gameArea" class="game-area" v-if="customItems.length > 0">
+        <div class="game-title-bar">
+          <span class="game-logo">{{ customForm.title || '自定义话题' }}</span>
+          <span class="item-count">{{ customItems.length }} 个容器</span>
+        </div>
+
+        <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${customForm.columns}, 1fr)` }">
+          <div v-for="item in customItems" :key="item.id" class="item-card">
+            <button class="btn-remove-item" @click="removeItem(item.id)" title="删除">✕</button>
+            <div class="container-wrap">
+              <svg viewBox="0 0 80 120" class="container-svg">
+                <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
+                  fill="none" stroke="#30363d" stroke-width="2" />
+                <clipPath :id="'clip-' + item.id">
+                  <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
+                </clipPath>
+                <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
+                  :fill="getFillColor(item)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
+                <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
+                  {{ item.score }}
+                </text>
+              </svg>
+            </div>
+            <div class="item-name">{{ item.name }}</div>
+            <div class="rank-badge" v-if="customSorted && item.rank <= 3">#{{ item.rank }}</div>
+            <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
           </div>
         </div>
-        <button class="btn-add" @click="customForm.items.push({ name: '', fill_color: '' })">+ 添加容器</button>
+      </div>
+
+      <div v-else class="empty-area">输入容器名称并点击添加，即可开始评分</div>
+
+      <!-- Actions -->
+      <div class="actions" v-if="customItems.length > 0">
+        <button class="btn-sort" @click="sortCustom">按分数排序</button>
+        <button class="btn-share" @click="takeScreenshot">分享截图</button>
+        <button class="btn-submit" @click="submitCustom" :disabled="submitting">
+          {{ submitting ? '提交中...' : '提交审核' }}
+        </button>
       </div>
 
       <p v-if="submitMsg" class="submit-msg">{{ submitMsg }}</p>
       <p v-if="submitError" class="submit-error">{{ submitError }}</p>
-
-      <div class="form-actions">
-        <button class="btn-submit" @click="submitCustom" :disabled="submitting">
-          {{ submitting ? '提交中...' : '提交审核' }}
-        </button>
-        <button class="btn-preview" @click="previewCustom">预览</button>
-      </div>
     </div>
 
-    <!-- Game view -->
-    <div v-if="selectedTopic">
+    <!-- Hot topic game view -->
+    <div v-if="selectedTopic && !showCustom">
       <div class="game-header">
         <div class="header-left">
-          <button class="btn-back" @click="selectedTopic = null; showCustom = false">← 返回</button>
+          <button class="btn-back" @click="selectedTopic = null">← 返回</button>
           <h1 class="page-title">{{ selectedTopic.title }}</h1>
         </div>
       </div>
 
-      <div ref="gameArea" class="game-area">
+      <div ref="gameAreaHot" class="game-area">
         <div class="game-title-bar">
           <span class="game-logo">{{ selectedTopic.title }}</span>
         </div>
@@ -124,7 +149,7 @@
         <h3 class="modal-title">截图预览</h3>
         <img :src="screenshotUrl" class="screenshot-preview" />
         <div class="modal-actions">
-          <a :href="screenshotUrl" :download="`${selectedTopic?.title || 'ranking'}.png`" class="btn-save">保存图片</a>
+          <a :href="screenshotUrl" download="ranking.png" class="btn-save">保存图片</a>
           <button class="btn-close" @click="screenshotUrl = ''">关闭</button>
         </div>
       </div>
@@ -154,19 +179,72 @@ const loadingTopics = ref(true);
 const sorted = ref(false);
 const screenshotUrl = ref('');
 const gameArea = ref<HTMLElement>();
+const gameAreaHot = ref<HTMLElement>();
 const submitting = ref(false);
 const submitMsg = ref('');
 const submitError = ref('');
 
 let nextId = 1;
 
+// Custom mode
+const newContainerName = ref('');
+const customItems = ref<GameItem[]>([]);
+const customSorted = ref(false);
+
 const customForm = reactive({
   title: '',
   columns: 5,
   fill_color: '#58a6ff',
-  items: [{ name: '', fill_color: '' }] as { name: string; fill_color: string }[],
 });
 
+function addContainer() {
+  const name = newContainerName.value.trim();
+  if (!name) return;
+  customItems.value.push({
+    id: nextId++,
+    name,
+    fill_color: customForm.fill_color,
+    score: 50,
+    rank: 0,
+  });
+  newContainerName.value = '';
+}
+
+function removeItem(id: number) {
+  customItems.value = customItems.value.filter(i => i.id !== id);
+}
+
+function sortCustom() {
+  customItems.value.sort((a, b) => b.score - a.score);
+  customItems.value.forEach((item, i) => item.rank = i + 1);
+  customSorted.value = true;
+}
+
+async function submitCustom() {
+  const validItems = customItems.value.filter(i => i.name.trim());
+  if (!customForm.title.trim() || validItems.length === 0) {
+    submitError.value = '请填写标题并至少添加一个容器';
+    return;
+  }
+  submitting.value = true;
+  submitMsg.value = '';
+  submitError.value = '';
+  try {
+    const res = await submitHotTopic({
+      title: customForm.title,
+      columns: customForm.columns,
+      fill_color: customForm.fill_color,
+      items: validItems.map(i => ({ name: i.name, fill_color: i.fill_color || undefined })),
+    });
+    submitMsg.value = res.message || '提交成功，等待审核';
+  } catch (e: any) {
+    submitError.value = e.response?.data?.error || '提交失败';
+  } finally {
+    submitting.value = false;
+  }
+}
+
+// Hot topic mode
 async function loadTopics() {
   loadingTopics.value = true;
   try {
@@ -202,7 +280,6 @@ function sortByScore() {
 function getFillColor(item: GameItem): string {
   const base = item.fill_color || '#58a6ff';
   const alpha = Math.max(0.3, item.score / 100);
-  // Blend with dark background based on score
   const r = parseInt(base.slice(1, 3), 16);
   const g = parseInt(base.slice(3, 5), 16);
   const b = parseInt(base.slice(5, 7), 16);
@@ -213,59 +290,11 @@ function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('zh-CN');
 }
 
-async function submitCustom() {
-  const validItems = customForm.items.filter(i => i.name.trim());
-  if (!customForm.title.trim() || validItems.length === 0) {
-    submitError.value = '请填写标题并至少添加一个容器';
-    return;
-  }
-  submitting.value = true;
-  submitMsg.value = '';
-  submitError.value = '';
-  try {
-    const res = await submitHotTopic({
-      title: customForm.title,
-      columns: customForm.columns,
-      fill_color: customForm.fill_color,
-      items: validItems,
-    });
-    submitMsg.value = res.message || '提交成功，等待审核';
-    customForm.title = '';
-    customForm.items = [{ name: '', fill_color: '' }];
-  } catch (e: any) {
-    submitError.value = e.response?.data?.error || '提交失败';
-  } finally {
-    submitting.value = false;
-  }
-}
-
-function previewCustom() {
-  const validItems = customForm.items.filter(i => i.name.trim());
-  if (!customForm.title.trim() || validItems.length === 0) return;
-  selectedTopic.value = {
-    id: 0,
-    title: customForm.title,
-    columns: customForm.columns,
-    theme: 'custom',
-    fill_color: customForm.fill_color,
-    status: 'preview',
-    items: validItems,
-    created_at: '',
-  };
-  items.value = validItems.map(item => ({
-    id: nextId++,
-    name: item.name,
-    fill_color: item.fill_color || customForm.fill_color,
-    score: 50,
-    rank: 0,
-  }));
-  sorted.value = false;
-}
-
 async function takeScreenshot() {
-  if (!gameArea.value) return;
+  const target = showCustom.value ? gameArea.value : gameAreaHot.value;
+  if (!target) return;
   try {
-    const canvas = await html2canvas(gameArea.value, { backgroundColor: '#0d1117', scale: 2 });
+    const canvas = await html2canvas(target, { backgroundColor: '#0d1117', scale: 2 });
     screenshotUrl.value = canvas.toDataURL('image/png');
   } catch {
     alert('截图失败');
@@ -347,73 +376,58 @@ onMounted(loadTopics);
   color: var(--text-secondary);
 }
 
-/* Custom form */
-.custom-form {
-  margin-top: 0.5rem;
-}
-
+/* Custom mode */
 .form-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 1.25rem;
+  margin-bottom: 1rem;
 }
 
-.form-group {
-  margin-bottom: 1.25rem;
+.settings-bar {
+  display: flex;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
 }
 
-.form-group label {
-  display: block;
-  font-size: 0.9rem;
+.setting-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.setting-item label {
+  font-size: 0.8rem;
   color: var(--text-secondary);
-  margin-bottom: 0.5rem;
 }
 
-.input {
+.input-sm {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 6px;
-  padding: 0.6rem 0.75rem;
+  padding: 0.5rem 0.75rem;
   color: var(--text-primary);
-  font-size: 0.9rem;
-  width: 100%;
+  font-size: 0.85rem;
 }
 
-.input:focus {
+.input-sm:focus {
   outline: none;
   border-color: var(--accent);
 }
 
-.columns-select {
-  display: flex;
-  gap: 0.5rem;
-}
-
-.col-btn {
-  background: var(--bg-tertiary);
-  color: var(--text-secondary);
+.select-sm {
+  background: var(--bg-secondary);
   border: 1px solid var(--border);
-  padding: 0.5rem 1rem;
   border-radius: 6px;
+  padding: 0.5rem;
+  color: var(--text-primary);
   font-size: 0.85rem;
-  cursor: pointer;
 }
 
-.col-btn.active {
-  background: var(--accent);
-  color: white;
-  border-color: var(--accent);
-}
-
-.color-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-}
-
-.color-picker {
-  width: 40px;
+.color-picker-sm {
+  width: 36px;
   height: 32px;
   border: none;
   border-radius: 4px;
@@ -421,154 +435,42 @@ onMounted(loadTopics);
   background: transparent;
 }
 
-.color-value {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.items-list {
+.add-bar {
   display: flex;
-  flex-direction: column;
   gap: 0.5rem;
-  margin-bottom: 0.75rem;
+  margin-bottom: 1.25rem;
 }
 
-.item-row {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.item-index {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
-  width: 2rem;
-  text-align: center;
-}
-
-.item-input {
+.add-input {
   flex: 1;
 }
 
-.color-mini {
-  width: 28px;
-  height: 28px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  background: transparent;
-  padding: 0;
-}
-
-.btn-remove {
-  background: transparent;
-  color: #f85149;
-  border: 1px solid #f85149;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  font-size: 0.8rem;
-  cursor: pointer;
-}
-
-.btn-remove:hover {
-  background: #f85149;
-  color: white;
-}
-
 .btn-add {
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
-  border: 1px dashed var(--border);
-  padding: 0.5rem;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  cursor: pointer;
-  width: fit-content;
-}
-
-.btn-add:hover {
-  border-color: var(--accent);
-}
-
-.submit-msg {
-  color: var(--success);
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-}
-
-.submit-error {
-  color: #f85149;
-  font-size: 0.9rem;
-  margin-bottom: 1rem;
-}
-
-.form-actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-.btn-submit,
-.btn-preview {
-  padding: 0.7rem 1.5rem;
-  border-radius: 6px;
-  font-size: 0.95rem;
-  cursor: pointer;
-  border: none;
-}
-
-.btn-submit {
   background: var(--success);
   color: white;
-}
-
-.btn-submit:hover:not(:disabled) {
-  background: var(--success-hover);
-}
-
-.btn-submit:disabled {
-  opacity: 0.5;
-}
-
-.btn-preview {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-}
-
-.btn-preview:hover {
-  border-color: var(--accent);
-}
-
-/* Game */
-.game-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
-.btn-back {
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  border: 1px solid var(--border);
-  padding: 0.4rem 0.8rem;
+  border: none;
+  padding: 0.5rem 1rem;
   border-radius: 6px;
   font-size: 0.85rem;
   cursor: pointer;
+  white-space: nowrap;
 }
 
-.btn-back:hover {
-  border-color: var(--accent);
+.btn-add:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
 }
 
+.empty-area {
+  text-align: center;
+  padding: 3rem;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* Game area */
 .game-area {
   background: var(--bg-secondary);
   border: 1px solid var(--border);
@@ -592,6 +494,11 @@ onMounted(loadTopics);
   color: var(--accent);
 }
 
+.item-count {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 .items-grid {
   display: grid;
   gap: 1rem;
@@ -603,6 +510,24 @@ onMounted(loadTopics);
   align-items: center;
   gap: 0.4rem;
   position: relative;
+}
+
+.btn-remove-item {
+  position: absolute;
+  top: -6px;
+  right: -2px;
+  background: transparent;
+  color: #f85149;
+  border: none;
+  font-size: 0.8rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.2s;
+  z-index: 2;
+}
+
+.item-card:hover .btn-remove-item {
+  opacity: 1;
 }
 
 .container-wrap {
@@ -625,7 +550,7 @@ onMounted(loadTopics);
 .rank-badge {
   position: absolute;
   top: -4px;
-  right: 4px;
+  left: -2px;
   background: var(--accent);
   color: white;
   font-size: 0.65rem;
@@ -656,10 +581,12 @@ onMounted(loadTopics);
 .actions {
   display: flex;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .btn-sort,
-.btn-share {
+.btn-share,
+.btn-submit {
   padding: 0.6rem 1.25rem;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -678,12 +605,63 @@ onMounted(loadTopics);
 }
 
 .btn-share {
-  background: var(--success);
+  background: var(--accent);
   color: white;
 }
 
 .btn-share:hover {
+  background: var(--accent-hover);
+}
+
+.btn-submit {
+  background: var(--success);
+  color: white;
+}
+
+.btn-submit:hover:not(:disabled) {
   background: var(--success-hover);
+}
+
+.btn-submit:disabled {
+  opacity: 0.5;
+}
+
+.submit-msg {
+  color: var(--success);
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.submit-error {
+  color: #f85149;
+  font-size: 0.9rem;
+  margin-top: 0.75rem;
+}
+
+.btn-back {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 0.4rem 0.8rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-back:hover {
+  border-color: var(--accent);
+}
+
+.game-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
 }
 
 .loading,
