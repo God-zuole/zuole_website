@@ -29,21 +29,29 @@
         <button class="btn-back" @click="showCustom = false; tab = 'hot'">← 返回</button>
       </div>
 
-      <!-- Settings bar -->
+      <!-- Settings -->
       <div class="settings-bar">
         <div class="setting-item">
-          <label>标题</label>
-          <input v-model="customForm.title" type="text" class="input-sm" placeholder="话题标题" />
+          <label>话题名称</label>
+          <input v-model="customForm.title" type="text" class="input-sm" placeholder="输入话题名称" />
         </div>
         <div class="setting-item">
-          <label>每行</label>
+          <label>每行数量</label>
           <select v-model.number="customForm.columns" class="select-sm">
             <option v-for="n in 10" :key="n" :value="n">{{ n }}</option>
           </select>
         </div>
-        <div class="setting-item">
-          <label>颜色</label>
-          <input v-model="customForm.fill_color" type="color" class="color-picker-sm" />
+      </div>
+
+      <!-- Color picker -->
+      <div class="color-section">
+        <label>默认颜色</label>
+        <div class="color-grid">
+          <div v-for="c in presetColors" :key="c.hex"
+            class="color-swatch" :class="{ active: customForm.fill_color === c.hex }"
+            :style="{ background: c.hex }" :title="c.name"
+            @click="customForm.fill_color = c.hex">
+          </div>
         </div>
       </div>
 
@@ -54,14 +62,10 @@
         <button class="btn-add" @click="addContainer" :disabled="!newContainerName.trim()">+ 添加</button>
       </div>
 
-      <!-- Live game area -->
-      <div ref="gameArea" class="game-area" v-if="customItems.length > 0">
-        <div class="game-title-bar">
-          <span class="game-logo">{{ customForm.title || '自定义话题' }}</span>
-          <span class="item-count">{{ customItems.length }} 个容器</span>
-        </div>
-
-        <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${customForm.columns}, 1fr)` }">
+      <!-- Scoring area -->
+      <div ref="gameArea" class="scoring-area" v-if="customItems.length > 0">
+        <div class="scoring-title">{{ customForm.title || '自定义话题' }}</div>
+        <div class="scoring-grid" :style="gridStyle(customForm.columns)">
           <div v-for="item in customItems" :key="item.id" class="item-card">
             <button class="btn-remove-item" @click="removeItem(item.id)" title="删除">✕</button>
             <div class="container-wrap">
@@ -109,12 +113,9 @@
         </div>
       </div>
 
-      <div ref="gameAreaHot" class="game-area">
-        <div class="game-title-bar">
-          <span class="game-logo">{{ selectedTopic.title }}</span>
-        </div>
-
-        <div class="items-grid" :style="{ 'grid-template-columns': `repeat(${selectedTopic.columns}, 1fr)` }">
+      <div ref="gameAreaHot" class="scoring-area">
+        <div class="scoring-title">{{ selectedTopic.title }}</div>
+        <div class="scoring-grid" :style="gridStyle(selectedTopic.columns)">
           <div v-for="item in items" :key="item.id" class="item-card">
             <div class="container-wrap">
               <svg viewBox="0 0 80 120" class="container-svg">
@@ -170,6 +171,29 @@ interface GameItem {
   rank: number;
 }
 
+const presetColors = [
+  { hex: '#F5F2ED', name: '云舞白' },
+  { hex: '#B57EDC', name: '数字薰衣草' },
+  { hex: '#FFB7B2', name: '蜜桃粉' },
+  { hex: '#B0C4C4', name: '雾霭青' },
+  { hex: '#FAEBBE', name: '奶油黄' },
+  { hex: '#C27A5A', name: '陶土褐' },
+  { hex: '#D28250', name: '焦糖橘' },
+  { hex: '#808000', name: '橄榄绿' },
+  { hex: '#78A064', name: '莳萝绿' },
+  { hex: '#9CAF88', name: '鼠尾草绿' },
+  { hex: '#EBE1D2', name: '燕麦白' },
+  { hex: '#E24E42', name: '番茄红' },
+  { hex: '#D2283C', name: '樱桃红' },
+  { hex: '#FF006E', name: '电光粉红' },
+  { hex: '#96C850', name: '芥末绿' },
+  { hex: '#40E0D0', name: '绿松石蓝' },
+  { hex: '#87CEEB', name: '天空蓝' },
+  { hex: '#00968C', name: '变革蓝绿' },
+  { hex: '#800020', name: '深勃艮第' },
+  { hex: '#58a6ff', name: '链接蓝' },
+];
+
 const tab = ref<'hot' | 'custom'>('hot');
 const showCustom = ref(false);
 const topics = ref<HotTopicListItem[]>([]);
@@ -186,7 +210,6 @@ const submitError = ref('');
 
 let nextId = 1;
 
-// Custom mode
 const newContainerName = ref('');
 const customItems = ref<GameItem[]>([]);
 const customSorted = ref(false);
@@ -196,6 +219,14 @@ const customForm = reactive({
   columns: 5,
   fill_color: '#58a6ff',
 });
+
+function gridStyle(columns: number) {
+  return {
+    display: 'grid',
+    'grid-template-columns': `repeat(${columns}, 1fr)`,
+    gap: '1rem',
+  };
+}
 
 function addContainer() {
   const name = newContainerName.value.trim();
@@ -244,7 +275,6 @@ async function submitCustom() {
   }
 }
 
-// Hot topic mode
 async function loadTopics() {
   loadingTopics.value = true;
   try {
@@ -364,19 +394,10 @@ onMounted(loadTopics);
   transform: translateY(-2px);
 }
 
-.topic-title {
-  font-size: 1.1rem;
-  margin-bottom: 0.5rem;
-}
+.topic-title { font-size: 1.1rem; margin-bottom: 0.5rem; }
+.topic-meta { display: flex; gap: 1rem; font-size: 0.8rem; color: var(--text-secondary); }
 
-.topic-meta {
-  display: flex;
-  gap: 1rem;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-/* Custom mode */
+/* Custom form */
 .form-header {
   display: flex;
   align-items: center;
@@ -412,10 +433,7 @@ onMounted(loadTopics);
   font-size: 0.85rem;
 }
 
-.input-sm:focus {
-  outline: none;
-  border-color: var(--accent);
-}
+.input-sm:focus { outline: none; border-color: var(--accent); }
 
 .select-sm {
   background: var(--bg-secondary);
@@ -426,24 +444,50 @@ onMounted(loadTopics);
   font-size: 0.85rem;
 }
 
-.color-picker-sm {
-  width: 36px;
-  height: 32px;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-  background: transparent;
+/* Color section */
+.color-section {
+  margin-bottom: 1rem;
 }
 
+.color-section label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.color-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.color-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.color-swatch:hover {
+  transform: scale(1.15);
+}
+
+.color-swatch.active {
+  border-color: var(--text-primary);
+  box-shadow: 0 0 0 2px var(--bg-primary);
+}
+
+/* Add bar */
 .add-bar {
   display: flex;
   gap: 0.5rem;
   margin-bottom: 1.25rem;
 }
 
-.add-input {
-  flex: 1;
-}
+.add-input { flex: 1; }
 
 .btn-add {
   background: var(--success);
@@ -456,10 +500,7 @@ onMounted(loadTopics);
   white-space: nowrap;
 }
 
-.btn-add:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
-}
+.btn-add:disabled { opacity: 0.4; cursor: not-allowed; }
 
 .empty-area {
   text-align: center;
@@ -470,38 +511,29 @@ onMounted(loadTopics);
   border-radius: 8px;
 }
 
-/* Game area */
-.game-area {
+/* Scoring area — fixed width, auto-resize */
+.scoring-area {
+  width: 700px;
+  margin: 0 auto 1rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 1.5rem;
-  margin-bottom: 1rem;
+  overflow: hidden;
 }
 
-.game-title-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+.scoring-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-align: center;
   margin-bottom: 1.25rem;
   padding-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
 }
 
-.game-logo {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.item-count {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.items-grid {
-  display: grid;
-  gap: 1rem;
+.scoring-grid {
+  width: 100%;
 }
 
 .item-card {
@@ -510,6 +542,7 @@ onMounted(loadTopics);
   align-items: center;
   gap: 0.4rem;
   position: relative;
+  min-width: 0;
 }
 
 .btn-remove-item {
@@ -526,13 +559,12 @@ onMounted(loadTopics);
   z-index: 2;
 }
 
-.item-card:hover .btn-remove-item {
-  opacity: 1;
-}
+.item-card:hover .btn-remove-item { opacity: 1; }
 
 .container-wrap {
-  width: 80px;
-  height: 120px;
+  width: 100%;
+  max-width: 80px;
+  aspect-ratio: 2/3;
 }
 
 .container-svg {
@@ -541,10 +573,14 @@ onMounted(loadTopics);
 }
 
 .item-name {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   color: var(--text-primary);
   text-align: center;
   font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
 }
 
 .rank-badge {
@@ -578,15 +614,15 @@ onMounted(loadTopics);
   cursor: pointer;
 }
 
+/* Actions */
 .actions {
   display: flex;
   gap: 0.75rem;
   flex-wrap: wrap;
+  justify-content: center;
 }
 
-.btn-sort,
-.btn-share,
-.btn-submit {
+.btn-sort, .btn-share, .btn-submit {
   padding: 0.6rem 1.25rem;
   border-radius: 6px;
   font-size: 0.9rem;
@@ -600,43 +636,17 @@ onMounted(loadTopics);
   border: 1px solid var(--border);
 }
 
-.btn-sort:hover {
-  border-color: var(--accent);
-}
+.btn-sort:hover { border-color: var(--accent); }
 
-.btn-share {
-  background: var(--accent);
-  color: white;
-}
+.btn-share { background: var(--accent); color: white; }
+.btn-share:hover { background: var(--accent-hover); }
 
-.btn-share:hover {
-  background: var(--accent-hover);
-}
+.btn-submit { background: var(--success); color: white; }
+.btn-submit:hover:not(:disabled) { background: var(--success-hover); }
+.btn-submit:disabled { opacity: 0.5; }
 
-.btn-submit {
-  background: var(--success);
-  color: white;
-}
-
-.btn-submit:hover:not(:disabled) {
-  background: var(--success-hover);
-}
-
-.btn-submit:disabled {
-  opacity: 0.5;
-}
-
-.submit-msg {
-  color: var(--success);
-  font-size: 0.9rem;
-  margin-top: 0.75rem;
-}
-
-.submit-error {
-  color: #f85149;
-  font-size: 0.9rem;
-  margin-top: 0.75rem;
-}
+.submit-msg { color: var(--success); font-size: 0.9rem; margin-top: 0.75rem; text-align: center; }
+.submit-error { color: #f85149; font-size: 0.9rem; margin-top: 0.75rem; text-align: center; }
 
 .btn-back {
   background: var(--bg-secondary);
@@ -648,9 +658,7 @@ onMounted(loadTopics);
   cursor: pointer;
 }
 
-.btn-back:hover {
-  border-color: var(--accent);
-}
+.btn-back:hover { border-color: var(--accent); }
 
 .game-header {
   display: flex;
@@ -664,8 +672,7 @@ onMounted(loadTopics);
   gap: 1rem;
 }
 
-.loading,
-.empty {
+.loading, .empty {
   text-align: center;
   padding: 3rem;
   color: var(--text-secondary);
@@ -694,9 +701,7 @@ onMounted(loadTopics);
   gap: 1rem;
 }
 
-.modal-title {
-  font-size: 1.1rem;
-}
+.modal-title { font-size: 1.1rem; }
 
 .screenshot-preview {
   max-width: 100%;
@@ -720,10 +725,7 @@ onMounted(loadTopics);
   text-decoration: none;
 }
 
-.btn-save:hover {
-  background: var(--success-hover);
-  text-decoration: none;
-}
+.btn-save:hover { background: var(--success-hover); text-decoration: none; }
 
 .btn-close {
   background: var(--bg-tertiary);
@@ -733,17 +735,5 @@ onMounted(loadTopics);
   border-radius: 6px;
   font-size: 0.9rem;
   cursor: pointer;
-}
-
-@media (max-width: 768px) {
-  .items-grid {
-    grid-template-columns: repeat(3, 1fr) !important;
-  }
-}
-
-@media (max-width: 480px) {
-  .items-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-  }
 }
 </style>
