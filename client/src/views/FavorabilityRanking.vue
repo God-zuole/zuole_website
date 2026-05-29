@@ -551,7 +551,8 @@ onMounted(loadTopics);
 
 /* Scoring area — fixed width, auto-resize */
 .scoring-area {
-  width: 700px;
+  width: 100%;
+  max-width: 900px;
   margin: 0 auto 1rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
