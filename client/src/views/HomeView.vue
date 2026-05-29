@@ -150,8 +150,21 @@ onMounted(loadPosts);
 }
 
 @media (max-width: 1024px) {
+  .home {
+    flex-wrap: wrap;
+  }
   .sidebar-right {
-    display: none;
+    width: 100%;
+    position: static;
+  }
+  .sidebar-right :deep(.widget-list) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .sidebar-right :deep(.widget-card) {
+    flex: 1;
+    min-width: 140px;
   }
 }
 
