@@ -26,9 +26,10 @@ app.use('/api/posts', (req, res, next) => {
 
 app.use('/api/images', adminAuth, imagesRouter);
 
-// Hot topics: GET public, write protected
+// Hot topics: GET and submit public, other writes protected
 app.use('/api/hot-topics', (req, res, next) => {
   if (req.method === 'GET') return next();
+  if (req.method === 'POST' && req.path === '/submit') return next();
   adminAuth(req, res, next);
 }, hotTopicsRouter);
 

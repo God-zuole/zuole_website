@@ -3,14 +3,29 @@ import pool from '../db';
 
 const router = Router();
 
-// GET /api/hot-topics — list all topics
+// GET /api/hot-topics — approved topics only
 router.get('/', async (_req: Request, res: Response) => {
   try {
-    const [rows] = await pool.query('SELECT * FROM hot_topics ORDER BY created_at DESC');
+    const [rows] = await pool.query(
+      "SELECT * FROM hot_topics WHERE status = 'approved' ORDER BY created_at DESC"
+    );
     res.json(rows);
   } catch (err: any) {
     console.error('Fetch hot topics error:', err.message);
     res.status(500).json({ error: 'Failed to fetch hot topics' });
+  }
+});
+
+// GET /api/hot-topics/pending — pending topics (admin)
+router.get('/pending', async (_req: Request, res: Response) => {
+  try {
+    const [rows] = await pool.query(
+      "SELECT * FROM hot_topics WHERE status = 'pending' ORDER BY created_at DESC"
+    );
+    res.json(rows);
+  } catch (err: any) {
+    console.error('Fetch pending topics error:', err.message);
+    res.status(500).json({ error: 'Failed to fetch pending topics' });
   }
 });
 
@@ -34,23 +49,25 @@ router.get('/:id', async (req: Request, res: Response) => {
   }
 });
 
-// POST /api/hot-topics — create topic with items
+// POST /api/hot-topics — admin create topic
 router.post('/', async (req: Request, res: Response) => {
   try {
-    const { title, columns, theme, items } = req.body;
+    const { title, columns, theme, fill_color, items } = req.body;
     if (!title || !items || items.length === 0) {
       res.status(400).json({ error: 'Title and items are required' });
       return;
     }
     const [result] = await pool.query(
-      'INSERT INTO hot_topics (title, columns, theme) VALUES (?, ?, ?)',
-      [title, columns || 5, theme || 'custom']
+      'INSERT INTO hot_topics (title, columns, theme, fill_color, status) VALUES (?, ?, ?, ?, ?)',
+      [title, columns || 5, theme || 'custom', fill_color || '#58a6ff', 'approved']
     );
     const topicId = (result as any).insertId;
 
-    const values = items.map((item: any, index: number) => [topicId, item.name, index]);
+    const values = items.map((item: any, index: number) => [
+      topicId, item.name, item.fill_color || null, index,
+    ]);
     await pool.query(
-      'INSERT INTO hot_topic_items (topic_id, name, sort_order) VALUES ?',
+      'INSERT INTO hot_topic_items (topic_id, name, fill_color, sort_order) VALUES ?',
       [values]
     );
 
@@ -61,25 +78,55 @@ router.post('/', async (req: Request, res: Response) => {
   }
 });
 
-// PUT /api/hot-topics/:id — update topic with items
+// POST /api/hot-topics/submit — user submit topic (no auth)
+router.post('/submit', async (req: Request, res: Response) => {
+  try {
+    const { title, columns, fill_color, items } = req.body;
+    if (!title || !items || items.length === 0) {
+      res.status(400).json({ error: 'Title and items are required' });
+      return;
+    }
+    const [result] = await pool.query(
+      'INSERT INTO hot_topics (title, columns, theme, fill_color, status) VALUES (?, ?, ?, ?, ?)',
+      [title, columns || 5, 'custom', fill_color || '#58a6ff', 'pending']
+    );
+    const topicId = (result as any).insertId;
+
+    const values = items.map((item: any, index: number) => [
+      topicId, item.name, item.fill_color || null, index,
+    ]);
+    await pool.query(
+      'INSERT INTO hot_topic_items (topic_id, name, fill_color, sort_order) VALUES ?',
+      [values]
+    );
+
+    res.status(201).json({ id: topicId, message: '提交成功，等待审核' });
+  } catch (err: any) {
+    console.error('Submit topic error:', err.message);
+    res.status(500).json({ error: 'Failed to submit topic' });
+  }
+});
+
+// PUT /api/hot-topics/:id — admin update topic
 router.put('/:id', async (req: Request, res: Response) => {
   try {
-    const { title, columns, theme, items } = req.body;
+    const { title, columns, theme, fill_color, items } = req.body;
     const [result] = await pool.query(
-      'UPDATE hot_topics SET title = ?, columns = ?, theme = ? WHERE id = ?',
-      [title, columns || 5, theme || 'custom', req.params.id]
+      'UPDATE hot_topics SET title = ?, columns = ?, theme = ?, fill_color = ? WHERE id = ?',
+      [title, columns || 5, theme || 'custom', fill_color || '#58a6ff', req.params.id]
     );
     if ((result as any).affectedRows === 0) {
       res.status(404).json({ error: 'Topic not found' });
       return;
     }
 
-    // Replace items
     await pool.query('DELETE FROM hot_topic_items WHERE topic_id = ?', [req.params.id]);
     if (items && items.length > 0) {
-      const values = items.map((item: any, index: number) => [req.params.id, item.name, index]);
+      const values = items.map((item: any, index: number) => [
+        req.params.id, item.name, item.fill_color || null, index,
+      ]);
       await pool.query(
-        'INSERT INTO hot_topic_items (topic_id, name, sort_order) VALUES ?',
+        'INSERT INTO hot_topic_items (topic_id, name, fill_color, sort_order) VALUES ?',
         [values]
       );
     }
@@ -88,6 +135,29 @@ router.put('/:id', async (req: Request, res: Response) => {
   } catch (err: any) {
     console.error('Update hot topic error:', err.message);
     res.status(500).json({ error: 'Failed to update hot topic' });
+  }
+});
+
+// PUT /api/hot-topics/:id/review — admin review topic
+router.put('/:id/review', async (req: Request, res: Response) => {
+  try {
+    const { status } = req.body;
+    if (!['approved', 'rejected'].includes(status)) {
+      res.status(400).json({ error: 'Status must be approved or rejected' });
+      return;
+    }
+    const [result] = await pool.query(
+      'UPDATE hot_topics SET status = ? WHERE id = ?',
+      [status, req.params.id]
+    );
+    if ((result as any).affectedRows === 0) {
+      res.status(404).json({ error: 'Topic not found' });
+      return;
+    }
+    res.json({ success: true });
+  } catch (err: any) {
+    console.error('Review topic error:', err.message);
+    res.status(500).json({ error: 'Failed to review topic' });
   }
 });
 

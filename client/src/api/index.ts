@@ -112,6 +112,7 @@ export async function uploadImage(file: File, postId?: number): Promise<{ url: s
 export interface HotTopicItem {
   id?: number;
   name: string;
+  fill_color?: string | null;
 }
 
 export interface HotTopic {
@@ -119,6 +120,8 @@ export interface HotTopic {
   title: string;
   columns: number;
   theme: string;
+  fill_color: string;
+  status: string;
   items: HotTopicItem[];
   created_at: string;
 }
@@ -128,6 +131,8 @@ export interface HotTopicListItem {
   title: string;
   columns: number;
   theme: string;
+  fill_color: string;
+  status: string;
   created_at: string;
 }
 
@@ -136,18 +141,41 @@ export async function getHotTopics(): Promise<HotTopicListItem[]> {
   return data;
 }
 
+export async function getPendingHotTopics(): Promise<HotTopicListItem[]> {
+  const { data } = await api.get('/hot-topics/pending');
+  return data;
+}
+
 export async function getHotTopic(id: number): Promise<HotTopic> {
   const { data } = await api.get(`/hot-topics/${id}`);
   return data;
 }
 
-export async function createHotTopic(topic: { title: string; columns: number; theme: string; items: { name: string }[] }): Promise<{ id: number }> {
+export async function createHotTopic(topic: {
+  title: string; columns: number; theme: string; fill_color: string;
+  items: { name: string; fill_color?: string }[]
+}): Promise<{ id: number }> {
   const { data } = await api.post('/hot-topics', topic);
   return data;
 }
 
-export async function updateHotTopic(id: number, topic: { title: string; columns: number; theme: string; items: { name: string }[] }): Promise<void> {
+export async function submitHotTopic(topic: {
+  title: string; columns: number; fill_color: string;
+  items: { name: string; fill_color?: string }[]
+}): Promise<{ id: number; message: string }> {
+  const { data } = await api.post('/hot-topics/submit', topic);
+  return data;
+}
+
+export async function updateHotTopic(id: number, topic: {
+  title: string; columns: number; theme: string; fill_color: string;
+  items: { name: string; fill_color?: string }[]
+}): Promise<void> {
   await api.put(`/hot-topics/${id}`, topic);
+}
+
+export async function reviewHotTopic(id: number, status: 'approved' | 'rejected'): Promise<void> {
+  await api.put(`/hot-topics/${id}/review`, { status });
 }
 
 export async function deleteHotTopic(id: number): Promise<void> {

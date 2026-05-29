@@ -8,8 +8,25 @@
       </div>
     </div>
 
+    <!-- Pending Topics Section -->
+    <h2 class="section-title">待审核话题</h2>
+    <div v-if="loadingPending" class="loading">加载中...</div>
+    <div v-else-if="pendingTopics.length === 0" class="empty">暂无待审核话题</div>
+    <div v-else class="post-list">
+      <div v-for="topic in pendingTopics" :key="topic.id" class="post-item pending-item">
+        <div class="post-info">
+          <h3 class="post-title">{{ topic.title }}</h3>
+          <span class="post-date">{{ topic.columns }} 列 · {{ formatDate(topic.created_at) }}</span>
+        </div>
+        <div class="post-actions">
+          <button class="btn-approve" @click="handleReview(topic.id, 'approved')">通过</button>
+          <button class="btn-reject" @click="handleReview(topic.id, 'rejected')">拒绝</button>
+        </div>
+      </div>
+    </div>
+
     <!-- Hot Topics Section -->
-    <h2 class="section-title">热门话题</h2>
+    <h2 class="section-title" style="margin-top: 2rem;">热门话题</h2>
     <div v-if="loadingTopics" class="loading">加载中...</div>
     <div v-else-if="hotTopics.length === 0" class="empty">暂无话题</div>
     <div v-else class="post-list">
@@ -52,13 +69,15 @@
 
 <script setup lang="ts">
 import { ref, onMounted } from 'vue';
-import { getPosts, deletePost, getHotTopics, deleteHotTopic, type PostListItem, type HotTopicListItem } from '../api';
+import { getPosts, deletePost, getHotTopics, getPendingHotTopics, deleteHotTopic, reviewHotTopic, type PostListItem, type HotTopicListItem } from '../api';
 
 const posts = ref<PostListItem[]>([]);
 const hotTopics = ref<HotTopicListItem[]>([]);
+const pendingTopics = ref<HotTopicListItem[]>([]);
 const page = ref(1);
 const loading = ref(true);
 const loadingTopics = ref(true);
+const loadingPending = ref(true);
 const totalPages = ref(0);
 
 async function loadPosts() {
@@ -78,6 +97,15 @@ async function loadHotTopics() {
     hotTopics.value = await getHotTopics();
   } finally {
     loadingTopics.value = false;
+  }
+}
+
+async function loadPendingTopics() {
+  loadingPending.value = true;
+  try {
+    pendingTopics.value = await getPendingHotTopics();
+  } finally {
+    loadingPending.value = false;
   }
 }
 
@@ -106,6 +134,18 @@ async function handleDeleteTopic(id: number) {
   }
 }
 
+async function handleReview(id: number, status: 'approved' | 'rejected') {
+  const msg = status === 'approved' ? '通过' : '拒绝';
+  if (!confirm(`确定${msg}这个话题吗？`)) return;
+  try {
+    await reviewHotTopic(id, status);
+    await loadPendingTopics();
+    if (status === 'approved') await loadHotTopics();
+  } catch {
+    alert('操作失败');
+  }
+}
+
 function formatDate(dateStr: string): string {
   return new Date(dateStr).toLocaleDateString('zh-CN');
 }
@@ -113,6 +153,7 @@ function formatDate(dateStr: string): string {
 onMounted(() => {
   loadPosts();
   loadHotTopics();
+  loadPendingTopics();
 });
 </script>
 
@@ -180,6 +221,10 @@ onMounted(() => {
   padding: 1rem 1.25rem;
 }
 
+.pending-item {
+  border-left: 3px solid #d29922;
+}
+
 .post-info {
   flex: 1;
 }
@@ -213,6 +258,35 @@ onMounted(() => {
 .btn-edit:hover {
   border-color: var(--accent);
   text-decoration: none;
+}
+
+.btn-approve {
+  background: var(--success);
+  color: white;
+  border: none;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-approve:hover {
+  background: var(--success-hover);
+}
+
+.btn-reject {
+  background: transparent;
+  color: #f85149;
+  border: 1px solid #f85149;
+  padding: 0.4rem 0.8rem;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.btn-reject:hover {
+  background: #f85149;
+  color: white;
 }
 
 .btn-delete {
