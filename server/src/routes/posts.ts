@@ -19,8 +19,9 @@ router.get('/', async (req: Request, res: Response) => {
     );
 
     res.json({ data: rows, total, page, pageSize });
-  } catch (err) {
-    res.status(500).json({ error: 'Failed to fetch posts' });
+  } catch (err: any) {
+    console.error('Fetch posts error:', err.message);
+    res.status(500).json({ error: 'Failed to fetch posts', detail: err.message });
   }
 });
 
@@ -52,8 +53,9 @@ router.post('/', async (req: Request, res: Response) => {
       [title, content, summary || null, cover_image || null]
     );
     res.status(201).json({ id: (result as any).insertId });
-  } catch (err) {
-    res.status(500).json({ error: 'Failed to create post' });
+  } catch (err: any) {
+    console.error('Create post error:', err.message);
+    res.status(500).json({ error: 'Failed to create post', detail: err.message });
   }
 });
 

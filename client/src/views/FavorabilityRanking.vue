@@ -1,13 +1,13 @@
 <template>
   <div class="favorability">
     <!-- Tab switch -->
-    <div class="tabs" v-if="!selectedTopic && !showCustom">
+    <div class="tabs" v-if="!showCustom">
       <button :class="['tab', { active: tab === 'hot' }]" @click="tab = 'hot'">🔥 热门话题</button>
-      <button :class="['tab', { active: tab === 'custom' }]" @click="tab = 'custom'; showCustom = true">✏️ 用户自定义</button>
+      <button :class="['tab', { active: tab === 'custom' }]" @click="startCustom">✏️ 用户自定义</button>
     </div>
 
     <!-- Hot topics list -->
-    <div v-if="tab === 'hot' && !selectedTopic">
+    <div v-if="tab === 'hot'">
       <h1 class="page-title">热门话题</h1>
       <div v-if="loadingTopics" class="loading">加载中...</div>
       <div v-else-if="topics.length === 0" class="empty">暂无热门话题</div>
@@ -23,22 +23,30 @@
     </div>
 
     <!-- Custom mode -->
-    <div v-if="showCustom && !selectedTopic">
+    <div v-if="showCustom">
       <div class="form-header">
-        <h1 class="page-title">自定义话题</h1>
-        <button class="btn-back" @click="showCustom = false; tab = 'hot'">← 返回</button>
+        <h1 class="page-title">{{ editingTopicId ? '编辑话题' : (customForm.title || '自定义话题') }}</h1>
+        <button class="btn-back" @click="showCustom = false; tab = 'hot'; editingTopicId = null; fromHotTopic = false; submitMsg = ''; submitError = ''">← 返回</button>
       </div>
 
       <!-- Settings -->
       <div class="settings-bar">
         <div class="setting-item">
           <label>话题名称</label>
-          <input v-model="customForm.title" type="text" class="input-sm" placeholder="输入话题名称" />
+          <input v-model="customForm.title" type="text" class="input-sm" placeholder="输入话题名称" :readonly="fromHotTopic" />
         </div>
         <div class="setting-item">
           <label>每行数量</label>
           <select v-model.number="customForm.columns" class="select-sm">
-            <option v-for="n in 10" :key="n" :value="n">{{ n }}</option>
+            <option v-for="n in [5, 6, 7, 8, 9, 10]" :key="n" :value="n">{{ n }}</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>容器主题</label>
+          <select v-model="customForm.theme" class="select-sm">
+            <option v-for="(t, key) in containerThemes" :key="key" :value="key">
+              {{ t.icon }} {{ t.name }}
+            </option>
           </select>
         </div>
       </div>
@@ -70,15 +78,18 @@
             <button class="btn-remove-item" @click="removeItem(item.id)" title="删除">✕</button>
             <div class="container-wrap" @mousedown.prevent="startDrag($event, item)"
               @touchstart.prevent="startDrag($event, item)">
-              <svg viewBox="0 0 80 120" class="container-svg">
-                <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
-                  fill="none" stroke="#30363d" stroke-width="2" />
+              <svg :viewBox="customTheme.viewBox" class="container-svg">
+                <path :d="customTheme.path" fill="none" stroke="#30363d" stroke-width="2" />
                 <clipPath :id="'clip-' + item.id">
-                  <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
+                  <path :d="customTheme.path" />
                 </clipPath>
-                <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
+                <rect :x="customTheme.fillRect.x"
+                  :y="getFillY(customTheme, item.score)"
+                  :width="customTheme.fillRect.width"
+                  :height="customTheme.fillRect.height"
                   :fill="getFillColor(item)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
-                <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
+                <text :x="customTheme.textPos.x" :y="customTheme.textPos.y"
+                  text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
                   {{ item.score }}
                 </text>
               </svg>
@@ -95,8 +106,8 @@
       <div class="actions" v-if="customItems.length > 0">
         <button class="btn-sort" @click="sortCustom">按分数排序</button>
         <button class="btn-share" @click="takeScreenshot">分享截图</button>
-        <button class="btn-submit" @click="submitCustom" :disabled="submitting">
-          {{ submitting ? '保存中...' : (editingTopicId ? '保存更新' : '提交审核') }}
+        <button v-if="!fromHotTopic" class="btn-submit" @click="submitCustom" :disabled="submitting">
+          {{ submitting ? '保存中...' : '提交审核' }}
         </button>
       </div>
 
@@ -104,45 +115,6 @@
       <p v-if="submitError" class="submit-error">{{ submitError }}</p>
     </div>
 
-    <!-- Hot topic game view -->
-    <div v-if="selectedTopic && !showCustom">
-      <div class="game-header">
-        <div class="header-left">
-          <button class="btn-back" @click="selectedTopic = null">← 返回</button>
-          <h1 class="page-title">{{ selectedTopic.title }}</h1>
-        </div>
-      </div>
-
-      <div ref="gameAreaHot" class="scoring-area">
-        <div class="scoring-title">{{ selectedTopic.title }}</div>
-        <div class="scoring-grid" :style="gridStyle(selectedTopic.columns)">
-          <div v-for="item in items" :key="item.id" class="item-card">
-            <div class="container-wrap" @mousedown.prevent="startDrag($event, item)"
-              @touchstart.prevent="startDrag($event, item)">
-              <svg viewBox="0 0 80 120" class="container-svg">
-                <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
-                  fill="none" stroke="#30363d" stroke-width="2" />
-                <clipPath :id="'clip-' + item.id">
-                  <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z" />
-                </clipPath>
-                <rect x="5" :y="110 - item.score * 0.9" width="75" height="120"
-                  :fill="getFillColor(item)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
-                <text x="40" y="70" text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
-                  {{ item.score }}
-                </text>
-              </svg>
-            </div>
-            <div class="item-name">{{ item.name }}</div>
-            <div class="rank-badge" v-if="sorted && item.rank <= 3">#{{ item.rank }}</div>
-          </div>
-        </div>
-      </div>
-
-      <div class="actions">
-        <button class="btn-sort" @click="sortByScore">按分数排序</button>
-        <button class="btn-share" @click="takeScreenshot">分享截图</button>
-      </div>
-    </div>
 
     <!-- Screenshot modal -->
     <div v-if="screenshotUrl" class="modal-overlay" @click.self="screenshotUrl = ''">
@@ -159,10 +131,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, onMounted } from 'vue';
+import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import html2canvas from 'html2canvas';
-import { getHotTopics, getHotTopic, submitHotTopic, updateHotTopic, type HotTopicListItem, type HotTopic } from '../api';
+import { getHotTopics, getHotTopic, submitHotTopic, updateHotTopic, type HotTopicListItem } from '../api';
+import { containerThemes, getTheme, getFillY, DEFAULT_THEME } from '../containerThemes';
 
 const route = useRoute();
 
@@ -200,13 +173,9 @@ const presetColors = [
 const tab = ref<'hot' | 'custom'>('hot');
 const showCustom = ref(false);
 const topics = ref<HotTopicListItem[]>([]);
-const selectedTopic = ref<HotTopic | null>(null);
-const items = ref<GameItem[]>([]);
 const loadingTopics = ref(true);
-const sorted = ref(false);
 const screenshotUrl = ref('');
 const gameArea = ref<HTMLElement>();
-const gameAreaHot = ref<HTMLElement>();
 const submitting = ref(false);
 const submitMsg = ref('');
 const submitError = ref('');
@@ -218,12 +187,16 @@ const customItems = ref<GameItem[]>([]);
 const customSorted = ref(false);
 
 const editingTopicId = ref<number | null>(null);
+const fromHotTopic = ref(false);
 
 const customForm = reactive({
   title: '',
   columns: 5,
   fill_color: '#58a6ff',
+  theme: DEFAULT_THEME,
 });
+
+const customTheme = computed(() => getTheme(customForm.theme));
 
 function gridStyle(columns: number) {
   return {
@@ -288,6 +261,21 @@ function removeItem(id: number) {
   customItems.value = customItems.value.filter(i => i.id !== id);
 }
 
+function startCustom() {
+  tab.value = 'custom';
+  showCustom.value = true;
+  editingTopicId.value = null;
+  fromHotTopic.value = false;
+  customForm.title = '';
+  customForm.columns = 5;
+  customForm.fill_color = '#58a6ff';
+  customForm.theme = DEFAULT_THEME;
+  customItems.value = [];
+  customSorted.value = false;
+  submitMsg.value = '';
+  submitError.value = '';
+}
+
 function sortCustom() {
   customItems.value.sort((a, b) => b.score - a.score);
   customItems.value.forEach((item, i) => item.rank = i + 1);
@@ -298,9 +286,11 @@ async function loadTopicForEdit(id: number) {
   try {
     const topic = await getHotTopic(id);
     editingTopicId.value = id;
+    fromHotTopic.value = false;
     customForm.title = topic.title;
     customForm.columns = topic.columns;
     customForm.fill_color = topic.fill_color || '#58a6ff';
+    customForm.theme = topic.theme || DEFAULT_THEME;
     customItems.value = (topic.items || []).map(item => ({
       id: nextId++,
       name: item.name,
@@ -328,7 +318,7 @@ async function submitCustom() {
     const payload = {
       title: customForm.title,
       columns: customForm.columns,
-      theme: 'custom',
+      theme: customForm.theme,
       fill_color: customForm.fill_color,
       items: validItems.map(i => ({ name: i.name, fill_color: i.fill_color || undefined })),
     };
@@ -358,24 +348,25 @@ async function loadTopics() {
 async function selectTopic(id: number) {
   try {
     const topic = await getHotTopic(id);
-    selectedTopic.value = topic;
-    items.value = (topic.items || []).map(item => ({
+    editingTopicId.value = null;
+    fromHotTopic.value = true;
+    customForm.title = topic.title;
+    customForm.columns = topic.columns;
+    customForm.fill_color = topic.fill_color || '#58a6ff';
+    customForm.theme = topic.theme || DEFAULT_THEME;
+    customItems.value = (topic.items || []).map(item => ({
       id: nextId++,
       name: item.name,
       fill_color: item.fill_color || topic.fill_color,
       score: 0,
       rank: 0,
     }));
-    sorted.value = false;
+    customSorted.value = false;
+    showCustom.value = true;
+    tab.value = 'custom';
   } catch {
     alert('加载话题失败');
   }
-}
-
-function sortByScore() {
-  items.value.sort((a, b) => b.score - a.score);
-  items.value.forEach((item, i) => item.rank = i + 1);
-  sorted.value = true;
 }
 
 function getFillColor(item: GameItem): string {
@@ -392,8 +383,7 @@ function formatDate(dateStr: string): string {
 }
 
 async function takeScreenshot() {
-  const target = showCustom.value ? gameArea.value : gameAreaHot.value;
-  if (!target) return;
+  if (!gameArea.value) return;
   try {
     const canvas = await html2canvas(target, { backgroundColor: '#0d1117', scale: 2 });
     screenshotUrl.value = canvas.toDataURL('image/png');
@@ -511,6 +501,7 @@ onMounted(() => {
 }
 
 .input-sm:focus { outline: none; border-color: var(--accent); }
+.input-sm:read-only { opacity: 0.6; cursor: not-allowed; }
 
 .select-sm {
   background: var(--bg-secondary);
@@ -722,18 +713,6 @@ onMounted(() => {
 
 .btn-back:hover { border-color: var(--accent); }
 
-.game-header {
-  display: flex;
-  align-items: center;
-  margin-bottom: 1.5rem;
-}
-
-.header-left {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-}
-
 .loading, .empty {
   text-align: center;
   padding: 3rem;
@@ -797,5 +776,20 @@ onMounted(() => {
   border-radius: 6px;
   font-size: 0.9rem;
   cursor: pointer;
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+  .scoring-area {
+    padding: 0.75rem;
+  }
+
+  .settings-bar {
+    flex-direction: column;
+  }
+
+  .container-wrap {
+    max-width: 56px;
+  }
 }
 </style>

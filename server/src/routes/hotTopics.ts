@@ -59,7 +59,7 @@ router.post('/', async (req: Request, res: Response) => {
     }
     const [result] = await pool.query(
       'INSERT INTO hot_topics (title, columns, theme, fill_color, status) VALUES (?, ?, ?, ?, ?)',
-      [title, columns || 5, theme || 'custom', fill_color || '#58a6ff', 'approved']
+      [title, columns || 5, theme || 'beaker', fill_color || '#58a6ff', 'approved']
     );
     const topicId = (result as any).insertId;
 
@@ -81,7 +81,7 @@ router.post('/', async (req: Request, res: Response) => {
 // POST /api/hot-topics/submit — user submit topic (no auth)
 router.post('/submit', async (req: Request, res: Response) => {
   try {
-    const { title, columns, fill_color, items } = req.body;
+    const { title, columns, theme, fill_color, items } = req.body;
     if (!title || !items || items.length === 0) {
       res.status(400).json({ error: 'Title and items are required' });
       return;
@@ -107,7 +107,7 @@ router.post('/submit', async (req: Request, res: Response) => {
 
     const [result] = await pool.query(
       'INSERT INTO hot_topics (title, columns, theme, fill_color, status) VALUES (?, ?, ?, ?, ?)',
-      [title, columns || 5, 'custom', fill_color || '#58a6ff', 'pending']
+      [title, columns || 5, theme || 'beaker', fill_color || '#58a6ff', 'pending']
     );
     const topicId = (result as any).insertId;
 
@@ -132,7 +132,7 @@ router.put('/:id', async (req: Request, res: Response) => {
     const { title, columns, theme, fill_color, items } = req.body;
     const [result] = await pool.query(
       'UPDATE hot_topics SET title = ?, columns = ?, theme = ?, fill_color = ? WHERE id = ?',
-      [title, columns || 5, theme || 'custom', fill_color || '#58a6ff', req.params.id]
+      [title, columns || 5, theme || 'beaker', fill_color || '#58a6ff', req.params.id]
     );
     if ((result as any).affectedRows === 0) {
       res.status(404).json({ error: 'Topic not found' });

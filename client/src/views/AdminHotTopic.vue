@@ -22,6 +22,15 @@
       </div>
 
       <div class="form-group">
+        <label>容器主题</label>
+        <select v-model="form.theme" class="input">
+          <option v-for="(t, key) in containerThemes" :key="key" :value="key">
+            {{ t.icon }} {{ t.name }}
+          </option>
+        </select>
+      </div>
+
+      <div class="form-group">
         <label>快速填充模板</label>
         <div class="theme-list">
           <button type="button" v-for="t in templates" :key="t.id"
@@ -58,6 +67,7 @@
 import { ref, reactive, computed, onMounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { getHotTopic, createHotTopic, updateHotTopic } from '../api';
+import { containerThemes, DEFAULT_THEME } from '../containerThemes';
 
 const route = useRoute();
 const router = useRouter();
@@ -67,6 +77,7 @@ const isEditing = computed(() => !!route.params.id);
 const form = reactive({
   title: '',
   columns: 5,
+  theme: DEFAULT_THEME,
   items: [{ name: '' }] as { name: string }[],
 });
 
@@ -98,6 +109,7 @@ onMounted(async () => {
       const topic = await getHotTopic(Number(route.params.id));
       form.title = topic.title;
       form.columns = topic.columns;
+      form.theme = topic.theme || DEFAULT_THEME;
       form.items = topic.items.map(i => ({ name: i.name }));
     } catch {
       error.value = '话题不存在';
@@ -118,14 +130,14 @@ async function handleSubmit() {
       await updateHotTopic(Number(route.params.id), {
         title: form.title,
         columns: form.columns,
-        theme: 'custom',
+        theme: form.theme,
         items: validItems,
       });
     } else {
       await createHotTopic({
         title: form.title,
         columns: form.columns,
-        theme: 'custom',
+        theme: form.theme,
         items: validItems,
       });
     }
@@ -193,8 +205,7 @@ async function handleSubmit() {
   flex-wrap: wrap;
 }
 
-.col-btn,
-.theme-btn {
+.col-btn {
   background: var(--bg-tertiary);
   color: var(--text-secondary);
   border: 1px solid var(--border);
@@ -208,10 +219,6 @@ async function handleSubmit() {
 .col-btn.active {
   background: var(--accent);
   color: white;
-  border-color: var(--accent);
-}
-
-.theme-btn:hover {
   border-color: var(--accent);
 }
 

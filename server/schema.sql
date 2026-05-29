@@ -34,7 +34,7 @@ CREATE TABLE IF NOT EXISTS hot_topics (
   id INT AUTO_INCREMENT PRIMARY KEY,
   title VARCHAR(255) NOT NULL,
   columns INT DEFAULT 5,
-  theme VARCHAR(50) DEFAULT 'custom',
+  theme VARCHAR(50) DEFAULT 'beaker',
   fill_color VARCHAR(20) DEFAULT '#58a6ff',
   status VARCHAR(20) DEFAULT 'approved',
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,

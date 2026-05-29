@@ -160,7 +160,7 @@ export async function createHotTopic(topic: {
 }
 
 export async function submitHotTopic(topic: {
-  title: string; columns: number; fill_color: string;
+  title: string; columns: number; theme: string; fill_color: string;
   items: { name: string; fill_color?: string }[]
 }): Promise<{ id: number; message: string }> {
   const { data } = await api.post('/hot-topics/submit', topic);
