@@ -68,7 +68,8 @@
         <div class="scoring-grid" :style="gridStyle(customForm.columns)">
           <div v-for="item in customItems" :key="item.id" class="item-card">
             <button class="btn-remove-item" @click="removeItem(item.id)" title="删除">✕</button>
-            <div class="container-wrap">
+            <div class="container-wrap" @mousedown.prevent="startDrag($event, item)"
+              @touchstart.prevent="startDrag($event, item)">
               <svg viewBox="0 0 80 120" class="container-svg">
                 <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
                   fill="none" stroke="#30363d" stroke-width="2" />
@@ -84,7 +85,6 @@
             </div>
             <div class="item-name">{{ item.name }}</div>
             <div class="rank-badge" v-if="customSorted && item.rank <= 3">#{{ item.rank }}</div>
-            <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
           </div>
         </div>
       </div>
@@ -117,7 +117,8 @@
         <div class="scoring-title">{{ selectedTopic.title }}</div>
         <div class="scoring-grid" :style="gridStyle(selectedTopic.columns)">
           <div v-for="item in items" :key="item.id" class="item-card">
-            <div class="container-wrap">
+            <div class="container-wrap" @mousedown.prevent="startDrag($event, item)"
+              @touchstart.prevent="startDrag($event, item)">
               <svg viewBox="0 0 80 120" class="container-svg">
                 <path d="M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z"
                   fill="none" stroke="#30363d" stroke-width="2" />
@@ -133,7 +134,6 @@
             </div>
             <div class="item-name">{{ item.name }}</div>
             <div class="rank-badge" v-if="sorted && item.rank <= 3">#{{ item.rank }}</div>
-            <input type="range" min="0" max="100" v-model.number="item.score" class="slider" />
           </div>
         </div>
       </div>
@@ -228,6 +228,39 @@ function gridStyle(columns: number) {
   };
 }
 
+// Drag to score
+let draggingItem: GameItem | null = null;
+let dragStartY = 0;
+let dragStartScore = 0;
+
+function startDrag(e: MouseEvent | TouchEvent, item: GameItem) {
+  draggingItem = item;
+  const y = 'touches' in e ? e.touches[0].clientY : e.clientY;
+  dragStartY = y;
+  dragStartScore = item.score;
+
+  const onMove = (ev: MouseEvent | TouchEvent) => {
+    if (!draggingItem) return;
+    const currentY = 'touches' in ev ? ev.touches[0].clientY : ev.clientY;
+    const delta = dragStartY - currentY; // up = positive
+    const newScore = Math.max(0, Math.min(100, Math.round(dragStartScore + delta / 2)));
+    draggingItem.score = newScore;
+  };
+
+  const onEnd = () => {
+    draggingItem = null;
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onEnd);
+    document.removeEventListener('touchmove', onMove);
+    document.removeEventListener('touchend', onEnd);
+  };
+
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onEnd);
+  document.addEventListener('touchmove', onMove, { passive: false });
+  document.addEventListener('touchend', onEnd);
+}
+
 function applyThemeColor(hex: string) {
   customForm.fill_color = hex;
   customItems.value.forEach(item => item.fill_color = hex);
@@ -240,7 +273,7 @@ function addContainer() {
     id: nextId++,
     name,
     fill_color: customForm.fill_color,
-    score: 50,
+    score: 0,
     rank: 0,
   });
   newContainerName.value = '';
@@ -297,7 +330,7 @@ async function selectTopic(id: number) {
       id: nextId++,
       name: item.name,
       fill_color: item.fill_color || topic.fill_color,
-      score: 50,
+      score: 0,
       rank: 0,
     }));
     sorted.value = false;
@@ -570,6 +603,9 @@ onMounted(loadTopics);
   width: 100%;
   max-width: 80px;
   aspect-ratio: 2/3;
+  cursor: ns-resize;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .container-svg {
@@ -598,25 +634,6 @@ onMounted(loadTopics);
   font-weight: 700;
   padding: 0.1rem 0.35rem;
   border-radius: 8px;
-}
-
-.slider {
-  width: 100%;
-  height: 4px;
-  -webkit-appearance: none;
-  appearance: none;
-  background: var(--bg-tertiary);
-  border-radius: 2px;
-  outline: none;
-}
-
-.slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  background: var(--accent);
-  border-radius: 50%;
-  cursor: pointer;
 }
 
 /* Actions */
