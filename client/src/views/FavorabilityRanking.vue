@@ -45,12 +45,12 @@
 
       <!-- Color picker -->
       <div class="color-section">
-        <label>默认颜色</label>
+        <label>主题颜色</label>
         <div class="color-grid">
           <div v-for="c in presetColors" :key="c.hex"
             class="color-swatch" :class="{ active: customForm.fill_color === c.hex }"
             :style="{ background: c.hex }" :title="c.name"
-            @click="customForm.fill_color = c.hex">
+            @click="applyThemeColor(c.hex)">
           </div>
         </div>
       </div>
@@ -226,6 +226,11 @@ function gridStyle(columns: number) {
     'grid-template-columns': `repeat(${columns}, 1fr)`,
     gap: '1rem',
   };
+}
+
+function applyThemeColor(hex: string) {
+  customForm.fill_color = hex;
+  customItems.value.forEach(item => item.fill_color = hex);
 }
 
 function addContainer() {
