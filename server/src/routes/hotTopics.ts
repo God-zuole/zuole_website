@@ -86,6 +86,25 @@ router.post('/submit', async (req: Request, res: Response) => {
       res.status(400).json({ error: 'Title and items are required' });
       return;
     }
+
+    // Check duplicate: same title + same item names (pending or approved)
+    const itemNames = items.map((i: any) => i.name.trim()).sort().join('|');
+    const [existing] = await pool.query(
+      "SELECT id FROM hot_topics WHERE title = ? AND status IN ('pending', 'approved')",
+      [title]
+    );
+    for (const topic of existing as any[]) {
+      const [existingItems] = await pool.query(
+        'SELECT name FROM hot_topic_items WHERE topic_id = ? ORDER BY sort_order',
+        [topic.id]
+      );
+      const existingNames = (existingItems as any[]).map(i => i.name.trim()).sort().join('|');
+      if (existingNames === itemNames) {
+        res.status(409).json({ error: '该话题已存在，请勿重复提交' });
+        return;
+      }
+    }
+
     const [result] = await pool.query(
       'INSERT INTO hot_topics (title, columns, theme, fill_color, status) VALUES (?, ?, ?, ?, ?)',
       [title, columns || 5, 'custom', fill_color || '#58a6ff', 'pending']
