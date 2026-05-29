@@ -3,7 +3,6 @@
     <div class="dashboard-header">
       <h1>管理后台</h1>
       <div class="header-actions">
-        <router-link to="/admin/hot-topic" class="btn-hot-topic">+ 发布话题</router-link>
         <router-link to="/admin/posts/new" class="btn-new">+ 新建文章</router-link>
       </div>
     </div>
