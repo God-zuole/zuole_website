@@ -16,7 +16,7 @@ export interface ContainerThemeConfig {
 export const containerThemes: Record<string, ContainerThemeConfig> = {
   beaker: {
     name: '烧杯',
-    icon: '🧪',
+    icon: '🥛',
     viewBox: '0 0 80 120',
     path: 'M15,20 L10,100 Q10,110 20,110 L60,110 Q70,110 70,100 L65,20 Z',
     fillRect: { x: 5, width: 75, emptyY: 110, fullY: 20, height: 120 },
@@ -24,7 +24,7 @@ export const containerThemes: Record<string, ContainerThemeConfig> = {
   },
   test_tube: {
     name: '试管',
-    icon: '🧫',
+    icon: '🧪',
     viewBox: '0 0 80 120',
     path: 'M28,10 L28,90 Q28,110 40,110 Q52,110 52,90 L52,10 Z',
     fillRect: { x: 23, width: 34, emptyY: 110, fullY: 10, height: 120 },
@@ -40,7 +40,7 @@ export const containerThemes: Record<string, ContainerThemeConfig> = {
   },
   cylinder: {
     name: '量筒',
-    icon: '🧂',
+    icon: '🍶',
     viewBox: '0 0 80 120',
     path: 'M22,10 L22,100 Q22,115 40,115 Q58,115 58,100 L58,10 Z',
     fillRect: { x: 17, width: 46, emptyY: 115, fullY: 10, height: 120 },

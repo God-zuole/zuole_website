@@ -32,10 +32,6 @@
       <!-- Settings -->
       <div class="settings-bar">
         <div class="setting-item">
-          <label>话题名称</label>
-          <input v-model="customForm.title" type="text" class="input-sm" placeholder="输入话题名称" :readonly="fromHotTopic" />
-        </div>
-        <div class="setting-item">
           <label>每行数量</label>
           <select v-model.number="customForm.columns" class="select-sm">
             <option v-for="n in [5, 6, 7, 8, 9, 10]" :key="n" :value="n">{{ n }}</option>
@@ -49,30 +45,64 @@
             </option>
           </select>
         </div>
-      </div>
-
-      <!-- Color picker -->
-      <div class="color-section">
-        <label>主题颜色</label>
-        <div class="color-grid">
-          <div v-for="c in presetColors" :key="c.hex"
-            class="color-swatch" :class="{ active: customForm.fill_color === c.hex }"
-            :style="{ background: c.hex }" :title="c.name"
-            @click="applyThemeColor(c.hex)">
+        <div class="setting-item">
+          <label>分数</label>
+          <select v-model="showScoreStr" class="select-sm">
+            <option value="show">显示</option>
+            <option value="hide">隐藏</option>
+          </select>
+        </div>
+        <div class="setting-item">
+          <label>容器色</label>
+          <div class="color-picker">
+            <button type="button" class="color-btn" :style="{ background: customForm.fill_color }" @click.stop="togglePicker('fill')"></button>
+            <div class="color-dropdown" v-if="openPicker === 'fill'">
+              <div v-for="c in presetColors" :key="c.hex" class="color-option" :class="{ active: customForm.fill_color === c.hex }" @click="customForm.fill_color = c.hex; applyThemeColor(c.hex); openPicker = null">
+                <span class="color-dot-sm" :style="{ background: c.hex }"></span>{{ c.name }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>背景色</label>
+          <div class="color-picker">
+            <button type="button" class="color-btn" :style="{ background: customForm.bg_color }" @click.stop="togglePicker('bg')"></button>
+            <div class="color-dropdown" v-if="openPicker === 'bg'">
+              <div v-for="c in bgColors" :key="c.hex" class="color-option" :class="{ active: customForm.bg_color === c.hex }" @click="customForm.bg_color = c.hex; openPicker = null">
+                <span class="color-dot-sm" :style="{ background: c.hex }"></span>{{ c.name }}
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="setting-item">
+          <label>字体色</label>
+          <div class="color-picker">
+            <button type="button" class="color-btn" :style="{ background: customForm.font_color }" @click.stop="togglePicker('font')"></button>
+            <div class="color-dropdown" v-if="openPicker === 'font'">
+              <div v-for="c in textColors" :key="c.hex" class="color-option" :class="{ active: customForm.font_color === c.hex }" @click="customForm.font_color = c.hex; openPicker = null">
+                <span class="color-dot-sm" :style="{ background: c.hex }"></span>{{ c.name }}
+              </div>
+            </div>
           </div>
         </div>
       </div>
 
+      <!-- Topic name -->
+      <div class="topic-name-row">
+        <label>话题名称</label>
+        <input v-model="customForm.title" type="text" class="input-sm topic-name-input" placeholder="输入话题名称" :readonly="fromHotTopic" />
+      </div>
+
       <!-- Add container -->
       <div class="add-bar">
-        <input v-model="newContainerName" type="text" class="input-sm add-input" placeholder="输入容器名称，回车添加"
+        <input v-model="newContainerName" type="text" class="input-sm add-input" placeholder="输入名称回车添加，多个用 | 分隔"
           @keyup.enter="addContainer" />
         <button class="btn-add" @click="addContainer" :disabled="!newContainerName.trim()">+ 添加</button>
       </div>
 
       <!-- Scoring area -->
-      <div ref="gameArea" class="scoring-area" v-if="customItems.length > 0">
-        <div class="scoring-title">{{ customForm.title || '自定义话题' }}</div>
+      <div ref="gameArea" class="scoring-area" v-if="customItems.length > 0" :style="{ background: customForm.bg_color }">
+        <div class="scoring-title" :style="{ color: customForm.font_color }">{{ customForm.title || '自定义话题' }}</div>
         <div class="scoring-grid" :style="gridStyle(customForm.columns)">
           <div v-for="item in customItems" :key="item.id" class="item-card">
             <button class="btn-remove-item" @click="removeItem(item.id)" title="删除">✕</button>
@@ -88,13 +118,13 @@
                   :width="customTheme.fillRect.width"
                   :height="customTheme.fillRect.height"
                   :fill="getFillColor(item)" :clip-path="`url(#clip-${item.id})`" opacity="0.8" />
-                <text :x="customTheme.textPos.x" :y="customTheme.textPos.y"
-                  text-anchor="middle" fill="#e6edf3" font-size="18" font-weight="bold">
+                <text v-if="showScore" :x="customTheme.textPos.x" :y="customTheme.textPos.y"
+                  text-anchor="middle" :fill="customForm.font_color" font-size="18" font-weight="bold">
                   {{ item.score }}
                 </text>
               </svg>
             </div>
-            <div class="item-name">{{ item.name }}</div>
+            <div class="item-name" :style="{ color: customForm.font_color }">{{ item.name }}</div>
             <div class="rank-badge" v-if="customSorted && item.rank <= 3">#{{ item.rank }}</div>
           </div>
         </div>
@@ -170,6 +200,16 @@ const presetColors = [
   { hex: '#58a6ff', name: '链接蓝' },
 ];
 
+const bgColors = [
+  { hex: '#0d1117', name: '深空黑' },
+  ...presetColors,
+];
+
+const textColors = [
+  { hex: '#e6edf3', name: '默认白' },
+  ...presetColors,
+];
+
 const tab = ref<'hot' | 'custom'>('hot');
 const showCustom = ref(false);
 const topics = ref<HotTopicListItem[]>([]);
@@ -188,15 +228,39 @@ const customSorted = ref(false);
 
 const editingTopicId = ref<number | null>(null);
 const fromHotTopic = ref(false);
+const showScore = ref(true);
+const openPicker = ref<string | null>(null);
+
+function togglePicker(name: string) {
+  if (openPicker.value === name) {
+    openPicker.value = null;
+    document.removeEventListener('click', closePicker);
+  } else {
+    openPicker.value = name;
+    setTimeout(() => document.addEventListener('click', closePicker), 0);
+  }
+}
+
+function closePicker() {
+  openPicker.value = null;
+  document.removeEventListener('click', closePicker);
+}
 
 const customForm = reactive({
   title: '',
   columns: 5,
   fill_color: '#58a6ff',
+  bg_color: '#0d1117',
+  font_color: '#e6edf3',
   theme: DEFAULT_THEME,
 });
 
 const customTheme = computed(() => getTheme(customForm.theme));
+
+const showScoreStr = computed({
+  get: () => showScore.value ? 'show' : 'hide',
+  set: (v: string) => { showScore.value = v === 'show'; },
+});
 
 function gridStyle(columns: number) {
   return {
@@ -245,15 +309,17 @@ function applyThemeColor(hex: string) {
 }
 
 function addContainer() {
-  const name = newContainerName.value.trim();
-  if (!name) return;
-  customItems.value.push({
-    id: nextId++,
-    name,
-    fill_color: customForm.fill_color,
-    score: 0,
-    rank: 0,
-  });
+  const names = newContainerName.value.split('|').map(s => s.trim()).filter(Boolean);
+  if (names.length === 0) return;
+  for (const name of names) {
+    customItems.value.push({
+      id: nextId++,
+      name,
+      fill_color: customForm.fill_color,
+      score: 0,
+      rank: 0,
+    });
+  }
   newContainerName.value = '';
 }
 
@@ -269,6 +335,8 @@ function startCustom() {
   customForm.title = '';
   customForm.columns = 5;
   customForm.fill_color = '#58a6ff';
+  customForm.bg_color = '#0d1117';
+  customForm.font_color = '#e6edf3';
   customForm.theme = DEFAULT_THEME;
   customItems.value = [];
   customSorted.value = false;
@@ -385,7 +453,18 @@ function formatDate(dateStr: string): string {
 async function takeScreenshot() {
   if (!gameArea.value) return;
   try {
-    const canvas = await html2canvas(target, { backgroundColor: '#0d1117', scale: 2 });
+    const canvas = await html2canvas(gameArea.value!, { backgroundColor: customForm.bg_color, scale: 2 });
+    const ctx = canvas.getContext('2d');
+    if (ctx) {
+      const size = Math.round(canvas.width / 35);
+      ctx.font = `italic ${size}px Georgia, serif`;
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.shadowColor = 'rgba(0,0,0,0.5)';
+      ctx.shadowBlur = 4;
+      ctx.fillText('Powered By 888cq.online', canvas.width - size, canvas.height - size * 0.7);
+    }
     screenshotUrl.value = canvas.toDataURL('image/png');
   } catch {
     alert('截图失败');
@@ -472,9 +551,25 @@ onMounted(() => {
   margin-bottom: 1rem;
 }
 
+.topic-name-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.topic-name-row label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.topic-name-input {
+  width: 100%;
+}
+
 .settings-bar {
   display: flex;
-  gap: 1rem;
+  gap: 0.75rem 1rem;
   align-items: flex-end;
   margin-bottom: 1rem;
   flex-wrap: wrap;
@@ -512,40 +607,64 @@ onMounted(() => {
   font-size: 0.85rem;
 }
 
-/* Color section */
-.color-section {
-  margin-bottom: 1rem;
+.color-picker {
+  position: relative;
 }
 
-.color-section label {
-  display: block;
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.5rem;
-}
-
-.color-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-.color-swatch {
-  width: 28px;
+.color-btn {
+  width: 32px;
   height: 28px;
   border-radius: 6px;
-  border: 2px solid transparent;
+  border: 1px solid var(--border);
   cursor: pointer;
-  transition: all 0.2s;
+  transition: border-color 0.2s;
 }
 
-.color-swatch:hover {
-  transform: scale(1.15);
+.color-btn:hover {
+  border-color: var(--accent);
 }
 
-.color-swatch.active {
-  border-color: var(--text-primary);
-  box-shadow: 0 0 0 2px var(--bg-primary);
+.color-dropdown {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  margin-top: 4px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.35rem 0;
+  z-index: 100;
+  min-width: 140px;
+  max-height: 240px;
+  overflow-y: auto;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+.color-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.color-option:hover {
+  background: var(--bg-tertiary);
+}
+
+.color-option.active {
+  background: var(--accent);
+  color: white;
+}
+
+.color-dot-sm {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
 }
 
 /* Add bar */
@@ -612,6 +731,7 @@ onMounted(() => {
   gap: 0.4rem;
   position: relative;
   min-width: 0;
+  container-type: inline-size;
 }
 
 .btn-remove-item {
@@ -645,7 +765,7 @@ onMounted(() => {
 }
 
 .item-name {
-  font-size: 0.75rem;
+  font-size: clamp(8px, 12cqi, 13px);
   color: var(--text-primary);
   text-align: center;
   font-weight: 500;
@@ -785,11 +905,37 @@ onMounted(() => {
   }
 
   .settings-bar {
-    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+
+  .setting-item {
+    align-items: flex-start;
+  }
+
+  .setting-item label {
+    font-size: 0.7rem;
   }
 
   .container-wrap {
     max-width: 56px;
+  }
+
+  .input-sm,
+  .select-sm {
+    font-size: 16px;
+    padding: 0.4rem 0.5rem;
+    height: 34px;
+    box-sizing: border-box;
+  }
+
+  .color-btn {
+    width: 28px;
+    height: 30px;
+  }
+
+  .color-dropdown {
+    min-width: 120px;
   }
 }
 </style>

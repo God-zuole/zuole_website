@@ -5,10 +5,19 @@
       <div class="nav-links">
         <router-link to="/">首页</router-link>
         <router-link to="/about">关于</router-link>
+        <span v-if="pageTitle" class="page-title">{{ pageTitle }}</span>
       </div>
     </div>
   </nav>
 </template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useRoute } from 'vue-router';
+
+const route = useRoute();
+const pageTitle = computed(() => (route.meta.title as string) || '');
+</script>
 
 <style scoped>
 .navbar {
@@ -56,5 +65,17 @@
 .nav-links a.router-link-active {
   color: var(--text-primary);
   text-decoration: none;
+}
+
+.page-title {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.page-title::before {
+  content: '/';
+  margin-right: 0.6rem;
+  opacity: 0.4;
 }
 </style>

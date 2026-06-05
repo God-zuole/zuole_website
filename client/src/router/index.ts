@@ -22,6 +22,19 @@ const router = createRouter({
       path: '/games/favorability',
       name: 'favorability',
       component: () => import('../views/FavorabilityRanking.vue'),
+      meta: { title: '好感度排序' },
+    },
+    {
+      path: '/games/scratch-card',
+      name: 'scratch-card',
+      component: () => import('../views/ScratchCard.vue'),
+      meta: { title: '超级弹珠' },
+    },
+    {
+      path: '/games/wheel-spinner',
+      name: 'wheel-spinner',
+      component: () => import('../views/WheelSpinner.vue'),
+      meta: { title: '转盘抽奖' },
     },
     {
       path: '/admin',
