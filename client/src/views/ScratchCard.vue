@@ -367,13 +367,12 @@ function drawOverlay() {
     ctx.fill();
   });
 
-  // 网格弹珠涂层 (透明)
-  ctx.fillStyle = 'transparent';
-  marbleRects.forEach(r => {
-    ctx.beginPath();
-    ctx.arc((r.left + r.w / 2) * dpr, (r.top + r.h / 2) * dpr, (r.w / 2) * dpr, 0, Math.PI * 2);
-    ctx.fill();
-  });
+  // 网格弹珠涂层: 将背景图绘制到 canvas 上，刮开后才露出弹珠
+  const img = new Image();
+  img.onload = () => {
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  };
+  img.src = superMarbleImg;
 }
 
 // 计算单颗弹珠的刮开比例 (基于 overlay canvas 的指定区域)
