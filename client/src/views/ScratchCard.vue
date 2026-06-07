@@ -55,17 +55,6 @@
           <canvas ref="overlayCanvas" class="overlay-canvas" />
         </div>
 
-        <!-- 进度条 -->
-        <div class="progress-section">
-          <div class="progress-item">
-            <span class="progress-label">刮开进度</span>
-            <div class="progress-bar">
-              <div class="progress-fill" :style="{ width: scratchPercent + '%' }"></div>
-            </div>
-            <span class="progress-text">{{ Math.floor(scratchPercent) }}%</span>
-          </div>
-        </div>
-
         <!-- 奖金汇总 -->
         <div v-if="totalWin > 0 || gameData.revealed" class="prize-summary">
           <span class="prize-label">中奖金额</span>
@@ -195,7 +184,6 @@ const overlayCanvas = ref<HTMLCanvasElement | null>(null);
 const marbleCellRefs = ref<HTMLElement[]>([]);
 const winRects: { left: number; top: number; w: number; h: number }[] = [];
 const marbleRects: { left: number; top: number; w: number; h: number }[] = [];
-const scratchPercent = ref(0);
 const isScratching = ref(false);
 const showResult = ref(false);
 const history = reactive<HistoryItem[]>([]);
@@ -406,6 +394,24 @@ function scratchOverlay(clientX: number, clientY: number) {
   ctx.globalCompositeOperation = 'source-over';
 }
 
+// 自动清除指定区域的整个圆形涂层
+function clearCircleOverlay(rect: { left: number; top: number; w: number; h: number }) {
+  const canvas = overlayCanvas.value;
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const dpr = window.devicePixelRatio || 1;
+  const cx = (rect.left + rect.w / 2) * dpr;
+  const cy = (rect.top + rect.h / 2) * dpr;
+  const radius = (rect.w / 2) * dpr;
+
+  ctx.globalCompositeOperation = 'destination-out';
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+}
+
 // 统一刮擦: 刮涂层 + 检测自动揭示
 function scratchAtPoint(clientX: number, clientY: number) {
   const canvas = overlayCanvas.value;
@@ -425,6 +431,7 @@ function scratchAtPoint(clientX: number, clientY: number) {
       const pct = calcRectPercent(r);
       if (pct > 80 && !gameData.winningBalls[i].revealed) {
         gameData.winningBalls[i].revealed = true;
+        clearCircleOverlay(r);
       }
       return;
     }
@@ -437,13 +444,8 @@ function scratchAtPoint(clientX: number, clientY: number) {
       const pct = calcRectPercent(r);
       if (pct > 80 && !gameData.marbles[i].revealed) {
         gameData.marbles[i].revealed = true;
+        clearCircleOverlay(r);
       }
-      // 更新总进度
-      let revealed = 0;
-      for (let j = 0; j < 20; j++) {
-        if (gameData.marbles[j].revealed) revealed++;
-      }
-      scratchPercent.value = (revealed / 20) * 100;
       return;
     }
   }
@@ -494,7 +496,6 @@ function revealAll() {
   for (let i = 0; i < 20; i++) gameData.marbles[i].revealed = true;
 
   gameData.revealed = true;
-  scratchPercent.value = 100;
   showResult.value = true;
 
   // 记录
@@ -517,7 +518,6 @@ function newCard() {
   gameData.marbles = data.marbles;
   gameData.winningBalls = data.winningBalls;
   gameData.revealed = false;
-  scratchPercent.value = 0;
   initOverlay();
 }
 
@@ -783,46 +783,6 @@ onMounted(() => {
   height: 100%;
   z-index: 10;
   pointer-events: none;
-}
-
-/* 进度条 */
-.progress-section {
-  width: 100%;
-  max-width: 340px;
-}
-
-.progress-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.progress-label {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  min-width: 60px;
-}
-
-.progress-bar {
-  flex: 1;
-  height: 5px;
-  background: var(--bg-tertiary);
-  border-radius: 3px;
-  overflow: hidden;
-}
-
-.progress-fill {
-  height: 100%;
-  background: var(--accent);
-  border-radius: 3px;
-  transition: width 0.1s;
-}
-
-.progress-text {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  min-width: 32px;
-  text-align: right;
 }
 
 /* 奖金汇总 */
