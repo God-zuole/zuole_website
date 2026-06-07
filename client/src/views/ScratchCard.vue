@@ -739,9 +739,9 @@ onMounted(() => {
   position: relative;
   z-index: 1;
   font-size: 2cqi;
-  font-weight: 600;
-  color: #ffd700;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   line-height: 1;
   margin-top: 0.5cqi;
 }
