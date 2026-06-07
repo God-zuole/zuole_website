@@ -172,7 +172,7 @@ const columnColors = [
 ];
 
 // 奖金档位 (模拟后端配置)
-const prizeTiers = [5, 5, 10, 50, 100, 1000, 5000, 10000, 300000];
+const prizeTiers = [5, 5, 5, 5, 5, 10, 10, 10, 10, 10, 50, 50, 50, 100, 100, 100, 1000, 5000, 10000, 300000];
 
 const gameData = reactive<GameData>({
   marbles: [],
