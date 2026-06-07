@@ -35,7 +35,6 @@
             <div
               v-for="(wb, wi) in gameData.winningBalls"
               :key="wi"
-              ref="winCellRefs"
               class="winning-ball-cell"
             >
               <div class="winning-ball-content">
@@ -207,7 +206,6 @@ const gameData = reactive<GameData>({
 });
 
 const overlayCanvas = ref<HTMLCanvasElement | null>(null);
-const winCellRefs = ref<HTMLElement[]>([]);
 const marbleCellRefs = ref<HTMLElement[]>([]);
 const winRects: { left: number; top: number; w: number; h: number }[] = [];
 const marbleRects: { left: number; top: number; w: number; h: number }[] = [];
@@ -312,14 +310,25 @@ function initOverlay() {
   nextTick(() => {
     const card = overlayCanvas.value?.parentElement;
     if (!card) return;
+    const cardW = card.clientWidth;
+    const cardH = card.clientHeight;
     const cardRect = card.getBoundingClientRect();
 
-    // 测量中奖号码弹珠位置
+    // 中奖号码弹珠位置 (基于 CSS 百分比 + cqi 固定计算)
+    // .winning-symbols: top:26.6%, left:50%, translateX(-50%)
+    // .winning-ball-cell: 12cqi, gap: 6cqi (1cqi = cardW / 100)
+    const cqi = cardW / 100;
+    const ballSize = 12 * cqi;
+    const ballGap = 6 * cqi;
+    const containerW = ballSize * 2 + ballGap;
+    const containerLeft = (cardW - containerW) / 2;
+    const containerTop = cardH * 0.266;
+
     winRects.length = 0;
-    winCellRefs.value.forEach(el => {
-      const r = el.getBoundingClientRect();
-      winRects.push({ left: r.left - cardRect.left, top: r.top - cardRect.top, w: r.width, h: r.height });
-    });
+    winRects.push(
+      { left: containerLeft, top: containerTop, w: ballSize, h: ballSize },
+      { left: containerLeft + ballSize + ballGap, top: containerTop, w: ballSize, h: ballSize }
+    );
 
     // 测量网格弹珠位置
     marbleRects.length = 0;
@@ -332,10 +341,10 @@ function initOverlay() {
     const canvas = overlayCanvas.value;
     if (!canvas) return;
     const dpr = window.devicePixelRatio || 1;
-    canvas.width = card.clientWidth * dpr;
-    canvas.height = card.clientHeight * dpr;
-    canvas.style.width = card.clientWidth + 'px';
-    canvas.style.height = card.clientHeight + 'px';
+    canvas.width = cardW * dpr;
+    canvas.height = cardH * dpr;
+    canvas.style.width = cardW + 'px';
+    canvas.style.height = cardH + 'px';
 
     drawOverlay();
   });
