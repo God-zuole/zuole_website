@@ -1,6 +1,6 @@
 # Zuole Blog — 项目参考
 
-- 每次有代码变更都得进行commit,无需push
+- 每次有代码变更都得进行commit, 但是无需push
 
 ## 项目概览
 

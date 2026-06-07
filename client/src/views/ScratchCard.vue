@@ -1,19 +1,5 @@
 <template>
   <div class="scratch-card-page">
-    <!-- 彩票类型选择 -->
-    <div class="lottery-selector">
-      <button
-        v-for="type in lotteryTypes"
-        :key="type.id"
-        class="lottery-type-btn"
-        :class="{ active: currentType === type.id }"
-        @click="switchType(type.id)"
-      >
-        <span class="lottery-type-icon">{{ type.icon }}</span>
-        <span class="lottery-type-name">{{ type.name }}</span>
-      </button>
-    </div>
-
     <div class="game-area">
       <!-- 超级弹珠 -->
       <div v-if="currentType === 'super-marble'" class="card-container">
