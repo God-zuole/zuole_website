@@ -181,3 +181,30 @@ export async function reviewHotTopic(id: number, status: 'approved' | 'rejected'
 export async function deleteHotTopic(id: number): Promise<void> {
   await api.delete(`/hot-topics/${id}`);
 }
+
+// Lottery API
+export interface LotteryTicket {
+  id: number;
+  redemption_code: string;
+  winning_numbers: number[];
+  grid_numbers: number[];
+  prizes: number[];
+  total_prize: number;
+  is_redeemed: boolean;
+  created_at?: string;
+}
+
+export async function getRandomLotteryTicket(): Promise<LotteryTicket> {
+  const { data } = await api.get('/lottery/random');
+  return data;
+}
+
+export async function getLotteryByCode(code: string): Promise<LotteryTicket> {
+  const { data } = await api.get(`/lottery/${code}`);
+  return data;
+}
+
+export async function redeemLottery(code: string): Promise<{ success: boolean; message: string }> {
+  const { data } = await api.post(`/lottery/${code}/redeem`);
+  return data;
+}

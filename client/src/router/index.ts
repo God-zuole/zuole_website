@@ -71,6 +71,12 @@ const router = createRouter({
       component: () => import('../views/AdminHotTopic.vue'),
       meta: { requiresAuth: true },
     },
+    {
+      path: '/admin/lottery',
+      name: 'admin-lottery',
+      component: () => import('../views/AdminLottery.vue'),
+      meta: { requiresAuth: true },
+    },
   ],
 });
 

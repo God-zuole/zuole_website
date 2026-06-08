@@ -3,6 +3,7 @@
     <div class="dashboard-header">
       <h1>管理后台</h1>
       <div class="header-actions">
+        <router-link to="/admin/lottery" class="btn-lottery">🎰 彩票管理</router-link>
         <router-link to="/admin/posts/new" class="btn-new">+ 新建文章</router-link>
       </div>
     </div>
@@ -187,6 +188,21 @@ onMounted(() => {
 }
 
 .btn-hot-topic:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.btn-lottery {
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  text-decoration: none;
+  border: 1px solid var(--border);
+}
+
+.btn-lottery:hover {
   border-color: var(--accent);
   text-decoration: none;
 }
