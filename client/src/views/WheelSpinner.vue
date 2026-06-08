@@ -47,7 +47,7 @@
           <div class="stepper-row">
             <span class="stepper-label">总份额</span>
             <div class="stepper">
-              <button class="stepper-btn" @click="decTotalShares" :disabled="totalShares <= 2">−</button>
+              <button class="stepper-btn" @click="decTotalShares" :disabled="totalShares <= 2 || usedShares >= totalShares">−</button>
               <span class="stepper-value">{{ totalShares }}</span>
               <button class="stepper-btn" @click="incTotalShares" :disabled="totalShares >= 100">+</button>
             </div>
