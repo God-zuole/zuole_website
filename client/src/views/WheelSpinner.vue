@@ -77,7 +77,12 @@
                   />
                 </div>
               </div>
-              <span class="player-name-text">{{ player.name }}</span>
+              <input
+                class="player-name-input"
+                v-model="player.name"
+                maxlength="12"
+                @click.stop
+              />
               <div class="stepper stepper-sm">
                 <button class="stepper-btn" @click="decShare(index)" :disabled="player.share <= 1">−</button>
                 <span class="stepper-value">{{ player.share }}</span>
@@ -140,7 +145,7 @@ const presetColors = [
 ];
 
 const players = ref<Player[]>([]);
-const totalShares = ref(10);
+const totalShares = ref(2);
 const newPlayerName = ref('');
 const newPlayerColor = ref(presetColors[0]);
 const editingColorIndex = ref(-1);
@@ -631,13 +636,22 @@ onMounted(() => {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-.player-name-text {
+.player-name-input {
   flex: 1;
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--text-primary);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 0.15rem 0.3rem;
+  outline: none;
+  transition: all 0.15s;
+}
+
+.player-name-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-secondary);
 }
 
 .btn-remove {
