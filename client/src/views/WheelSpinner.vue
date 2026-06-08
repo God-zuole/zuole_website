@@ -172,7 +172,7 @@ const usedShares = computed(() => players.value.reduce((s, p) => s + p.share, 0)
 const remainingShares = computed(() => totalShares.value - usedShares.value);
 
 const canAdd = computed(() => {
-  return newPlayerName.value.trim().length > 0 && remainingShares.value > 0 && players.value.length < 10;
+  return newPlayerName.value.trim().length > 0 && players.value.length < 10;
 });
 
 const canSpin = computed(() => {
@@ -294,8 +294,12 @@ function addPlayer() {
     if (available) color = available;
   }
 
-  const share = Math.min(1, remainingShares.value);
-  players.value.push({ name, color, share });
+  // 剩余份额不足时自动 +1
+  if (remainingShares.value <= 0) {
+    totalShares.value++;
+  }
+
+  players.value.push({ name, color, share: 1 });
   newPlayerName.value = '';
 
   const nextColor = presetColors.find(c => !players.value.some(p => p.color === c));
