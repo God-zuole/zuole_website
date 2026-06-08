@@ -1,6 +1,32 @@
 <template>
   <div class="wheel-spinner-page" @click="closeAll">
     <div class="game-layout">
+      <!-- 转盘区域 -->
+      <div class="wheel-area">
+        <div class="wheel-container">
+          <div class="pointer">▼</div>
+          <canvas
+            ref="wheelCanvas"
+            :width="canvasSize"
+            :height="canvasSize"
+            class="wheel-canvas"
+            :style="{ transform: `rotate(${rotation}deg)` }"
+          />
+          <div class="center-circle" @click="spin" :class="{ disabled: !canSpin }">
+            <span v-if="!spinning">{{ canSpin ? 'GO' : '需2人' }}</span>
+            <span v-else class="spinning-text">...</span>
+          </div>
+        </div>
+
+        <Transition name="pop">
+          <div v-if="winner" class="winner-banner">
+            <span class="winner-icon">🎉</span>
+            <span class="winner-label">中选者</span>
+            <span class="winner-name" :style="{ color: winner.color }">{{ winner.name }}</span>
+          </div>
+        </Transition>
+      </div>
+
       <!-- 控制面板 -->
       <div class="control-panel">
         <h3 class="panel-title">玩家列表</h3>
@@ -75,32 +101,6 @@
         <div v-else class="empty-hint">
           还没有玩家，添加至少 2 位开始游戏
         </div>
-      </div>
-
-      <!-- 转盘区域 -->
-      <div class="wheel-area">
-        <div class="wheel-container">
-          <div class="pointer">▼</div>
-          <canvas
-            ref="wheelCanvas"
-            :width="canvasSize"
-            :height="canvasSize"
-            class="wheel-canvas"
-            :style="{ transform: `rotate(${rotation}deg)` }"
-          />
-          <div class="center-circle" @click="spin" :class="{ disabled: !canSpin }">
-            <span v-if="!spinning">{{ canSpin ? 'GO' : '需2人' }}</span>
-            <span v-else class="spinning-text">...</span>
-          </div>
-        </div>
-
-        <Transition name="pop">
-          <div v-if="winner" class="winner-banner">
-            <span class="winner-icon">🎉</span>
-            <span class="winner-label">中选者</span>
-            <span class="winner-name" :style="{ color: winner.color }">{{ winner.name }}</span>
-          </div>
-        </Transition>
       </div>
     </div>
 
