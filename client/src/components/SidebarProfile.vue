@@ -1,8 +1,10 @@
 <template>
   <div class="sidebar-profile">
     <div class="avatar">Z</div>
-    <h2 class="name">Zuole</h2>
-    <p class="bio">记录学习与生活的点滴</p>
+    <div class="profile-main">
+      <h2 class="name">Zuole</h2>
+      <p class="bio">记录学习与生活的点滴</p>
+    </div>
     <div class="stats">
       <div class="stat">
         <span class="stat-value">{{ postCount }}</span>
@@ -101,5 +103,40 @@ defineProps<{ postCount: number }>();
   color: var(--accent);
   border-color: var(--accent);
   text-decoration: none;
+}
+
+@media (max-width: 768px) {
+  .sidebar-profile {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    text-align: left;
+  }
+  .avatar {
+    width: 40px;
+    height: 40px;
+    font-size: 1.1rem;
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .profile-main {
+    flex: 1;
+    min-width: 0;
+  }
+  .name {
+    font-size: 1rem;
+    margin-bottom: 0.1rem;
+  }
+  .bio {
+    font-size: 0.75rem;
+    margin-bottom: 0;
+  }
+  .stats {
+    display: none;
+  }
+  .social-links {
+    flex-shrink: 0;
+  }
 }
 </style>

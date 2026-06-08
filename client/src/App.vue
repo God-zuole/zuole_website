@@ -34,4 +34,10 @@ import NavBar from './components/NavBar.vue';
   font-size: 0.875rem;
   border-top: 1px solid #30363d;
 }
+
+@media (max-width: 768px) {
+  .main-content {
+    padding: 0.75rem;
+  }
+}
 </style>

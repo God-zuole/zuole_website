@@ -175,13 +175,25 @@ onMounted(loadPosts);
   .sidebar {
     width: 100%;
     position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
+    flex-direction: column;
     gap: 0.75rem;
   }
-  .sidebar > * {
-    flex: 1;
-    min-width: 200px;
+  /* 导航在手机上跟顶部栏重复，隐藏 */
+  .sidebar :deep(.sidebar-nav) {
+    display: none;
+  }
+  /* 最近文章跟博文列表重复，隐藏 */
+  .sidebar :deep(.sidebar-recent) {
+    display: none;
+  }
+  .sidebar-right {
+    width: 100%;
+    position: static;
+  }
+  .sidebar-right :deep(.widget-list) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 0.5rem;
   }
 }
 </style>

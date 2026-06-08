@@ -83,10 +83,15 @@ function formatDate(dateStr: string): string {
 @media (max-width: 600px) {
   .post-card {
     flex-direction: column-reverse;
+    padding: 1rem;
+    gap: 0.75rem;
+  }
+  .post-title {
+    font-size: 1.1rem;
   }
   .post-cover {
     width: 100%;
-    height: 180px;
+    height: 160px;
   }
 }
 </style>
