@@ -172,16 +172,13 @@ onMounted(loadPosts);
   .home {
     flex-direction: column;
   }
-  .sidebar {
-    width: 100%;
-    position: static;
-    flex-direction: row;
-    flex-wrap: wrap;
-    gap: 0.75rem;
+  .sidebar,
+  .sidebar-right {
+    display: none;
   }
-  .sidebar > * {
-    flex: 1;
-    min-width: 200px;
+  .page-title {
+    font-size: 1.25rem;
+    margin-bottom: 1rem;
   }
 }
 </style>
