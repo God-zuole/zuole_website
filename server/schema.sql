@@ -49,3 +49,14 @@ CREATE TABLE IF NOT EXISTS hot_topic_items (
   sort_order INT DEFAULT 0,
   FOREIGN KEY (topic_id) REFERENCES hot_topics(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS lottery_tickets (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  redemption_code VARCHAR(10) NOT NULL UNIQUE,
+  winning_numbers JSON NOT NULL,
+  grid_numbers JSON NOT NULL,
+  prizes JSON NOT NULL,
+  total_prize INT NOT NULL DEFAULT 0,
+  is_redeemed TINYINT(1) NOT NULL DEFAULT 0,
+  created_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);

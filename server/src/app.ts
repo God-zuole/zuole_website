@@ -6,6 +6,7 @@ import imagesRouter from './routes/images';
 import commentsRouter from './routes/comments';
 import adminRouter, { adminAuth } from './routes/admin';
 import hotTopicsRouter from './routes/hotTopics';
+import lotteryRouter from './routes/lottery';
 
 const app = express();
 const PORT = Number(process.env.PORT) || 4000;
@@ -25,6 +26,9 @@ app.use('/api/posts', (req, res, next) => {
 }, postsRouter);
 
 app.use('/api/images', adminAuth, imagesRouter);
+
+// Lottery tickets (public)
+app.use('/api/lottery', lotteryRouter);
 
 // Hot topics: GET and submit public, other writes protected
 app.use('/api/hot-topics', (req, res, next) => {

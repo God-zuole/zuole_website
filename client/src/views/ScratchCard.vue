@@ -171,9 +171,6 @@ const columnColors = [
   'linear-gradient(135deg, #fdd835, #f9a825)',   // 黄
 ];
 
-// 奖金档位 (模拟后端配置)
-const prizeTiers = [5, 5, 5, 5, 5, 10, 10, 10, 10, 10, 50, 50, 50, 100, 100, 100, 1000, 5000, 10000, 300000];
-
 const gameData = reactive<GameData>({
   marbles: [],
   winningBalls: [],
@@ -216,67 +213,79 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-// 生成一局数据
-function generateGame(): { marbles: MarbleData[]; winningBalls: WinningBall[] } {
-  // 生成两个不重复的中奖号码 (1-40)
-  let n1 = Math.floor(Math.random() * 40) + 1;
-  let n2 = Math.floor(Math.random() * 40) + 1;
-  while (n2 === n1) n2 = Math.floor(Math.random() * 40) + 1;
-  const winningNumbers = [n1, n2];
+// 从后端获取一局数据
+async function generateGame(): Promise<{ marbles: MarbleData[]; winningBalls: WinningBall[] }> {
+  const res = await fetch('/api/lottery/random');
+  if (!res.ok) throw new Error('获取彩票数据失败');
+  const ticket = await res.json();
+
+  const winningNumbers: number[] = ticket.winning_numbers;
+  const gridNumbers: number[] = [...ticket.grid_numbers];
+  const prizes: number[] = [...ticket.prizes];
 
   // 四叶草出现概率: 1/300000
   const hasClover = Math.random() < 1 / 300000;
 
-  // 生成 20 颗弹珠的号码池
-  const allNums = Array.from({ length: 40 }, (_, i) => i + 1);
-  const shuffledNums = shuffle(allNums);
-  // 有四叶草时取 19 个数字，否则取 20 个
-  const gridNumbers = hasClover ? shuffledNums.slice(0, 19) : shuffledNums.slice(0, 20);
+  // 创建 20 个位置的索引并打乱
+  const indices = Array.from({ length: 20 }, (_, i) => i);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
 
-  // 决定四叶草放在哪个位置 (仅在有四叶草时)
-  const cloverIndex = hasClover ? Math.floor(Math.random() * 20) : -1;
+  // 决定四叶草位置 (仅在有四叶草时)
+  const cloverPos = hasClover ? indices[0] : -1;
 
-  const prizes = shuffle(prizeTiers);
+  // 如果有四叶草，替换一个弹珠为四叶草
+  let displayNumbers = [...gridNumbers];
+  let displayPrizes = [...prizes];
+  if (hasClover) {
+    displayNumbers.splice(cloverPos, 1);
+    displayPrizes.splice(cloverPos, 1);
+  }
+
   const marbles: MarbleData[] = [];
+  let numIdx = 0;
 
   for (let i = 0; i < 20; i++) {
     const col = i % 5;
 
-    if (i === cloverIndex) {
-      // 四叶草弹珠
+    if (i === cloverPos) {
       marbles.push({
         code: 'CLOVER',
         number: 0,
         display: '🍀',
-        prize: prizes[i],
+        prize: displayPrizes[numIdx] || 10,
         isWin: false,
         isClover: true,
         revealed: false,
         bgColor: columnColors[col],
       });
     } else {
-      // 数字弹珠
-      const numIdx = hasClover ? (i < cloverIndex ? i : i - 1) : i;
-      const num = gridNumbers[numIdx];
+      const num = displayNumbers[numIdx];
       marbles.push({
         code: `B${num}`,
         number: num,
         display: String(num).padStart(2, '0'),
-        prize: prizes[i],
+        prize: displayPrizes[numIdx],
         isWin: winningNumbers.includes(num),
         isClover: false,
         revealed: false,
         bgColor: columnColors[col],
       });
+      numIdx++;
     }
   }
+
+  // 打乱弹珠顺序
+  const shuffledMarbles = shuffle(marbles);
 
   const winningBalls: WinningBall[] = winningNumbers.map(n => ({
     number: n,
     revealed: false,
   }));
 
-  return { marbles, winningBalls };
+  return { marbles: shuffledMarbles, winningBalls };
 }
 
 // 测量弹珠位置并初始化 overlay
@@ -512,20 +521,28 @@ function revealAll() {
 }
 
 // 新的一张
-function newCard() {
+async function newCard() {
   showResult.value = false;
-  const data = generateGame();
-  gameData.marbles = data.marbles;
-  gameData.winningBalls = data.winningBalls;
   gameData.revealed = false;
-  initOverlay();
+  try {
+    const data = await generateGame();
+    gameData.marbles = data.marbles;
+    gameData.winningBalls = data.winningBalls;
+    initOverlay();
+  } catch (err) {
+    console.error('获取彩票失败:', err);
+  }
 }
 
-onMounted(() => {
-  const data = generateGame();
-  gameData.marbles = data.marbles;
-  gameData.winningBalls = data.winningBalls;
-  initOverlay();
+onMounted(async () => {
+  try {
+    const data = await generateGame();
+    gameData.marbles = data.marbles;
+    gameData.winningBalls = data.winningBalls;
+    initOverlay();
+  } catch (err) {
+    console.error('获取彩票失败:', err);
+  }
 });
 </script>
 
