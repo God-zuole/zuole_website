@@ -26,6 +26,7 @@
       <!-- 超级弹珠 -->
       <div v-if="ticketLoaded" class="card-container">
         <div
+          ref="cardWrapperRef"
           class="card-wrapper"
           @mousedown="onCardMouseDown"
           @mousemove="onCardMouseMove"
@@ -81,6 +82,7 @@
 
       <!-- 操作按钮 -->
       <div v-if="ticketLoaded" class="actions">
+        <button @click="captureCard" class="btn-secondary">📸 截图分享</button>
         <button
           v-if="!gameData.revealed"
           @click="revealAll"
@@ -110,6 +112,7 @@
 
 <script setup lang="ts">
 import { ref, nextTick, reactive, computed } from 'vue';
+import html2canvas from 'html2canvas';
 import superMarbleImg from '../../../pic/刮刮乐-超级弹珠.jpg';
 import { getLotteryByCode, getDemoLotteryTicket } from '../api';
 
@@ -160,6 +163,7 @@ const gameData = reactive<GameData>({
 });
 
 const overlayCanvas = ref<HTMLCanvasElement | null>(null);
+const cardWrapperRef = ref<HTMLElement | null>(null);
 const marbleCellRefs = ref<HTMLElement[]>([]);
 const winRects: { left: number; top: number; w: number; h: number }[] = [];
 const marbleRects: { left: number; top: number; w: number; h: number }[] = [];
@@ -451,6 +455,23 @@ function onCardTouchMove(e: TouchEvent) {
   if (!isScratching.value || gameData.revealed) return;
   const t = e.touches[0];
   scratchAtPoint(t.clientX, t.clientY);
+}
+
+// 截图分享
+async function captureCard() {
+  if (!cardWrapperRef.value) return;
+  try {
+    const canvas = await html2canvas(cardWrapperRef.value, {
+      useCORS: true,
+      scale: 2,
+    });
+    const link = document.createElement('a');
+    link.download = `超级弹珠_${Date.now()}.png`;
+    link.href = canvas.toDataURL('image/png');
+    link.click();
+  } catch (err) {
+    console.error('截图失败:', err);
+  }
 }
 
 // 全部刮开
