@@ -178,16 +178,6 @@ const resultTitle = computed(() => {
   return '😢 未中奖';
 });
 
-// 洗牌
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
-}
-
 // 从彩票数据构建游戏
 function buildGame(ticket: { winning_numbers: number[]; grid_numbers: number[]; prizes: number[] }): { marbles: MarbleData[]; winningBalls: WinningBall[] } {
   const winningNumbers: number[] = ticket.winning_numbers;
@@ -248,15 +238,12 @@ function buildGame(ticket: { winning_numbers: number[]; grid_numbers: number[]; 
     }
   }
 
-  // 打乱弹珠顺序
-  const shuffledMarbles = shuffle(marbles);
-
   const winningBalls: WinningBall[] = winningNumbers.map(n => ({
     number: n,
     revealed: false,
   }));
 
-  return { marbles: shuffledMarbles, winningBalls };
+  return { marbles, winningBalls };
 }
 
 // 测量弹珠位置并初始化 overlay
