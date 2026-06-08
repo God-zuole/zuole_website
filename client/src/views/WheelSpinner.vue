@@ -55,21 +55,30 @@
 
           <!-- 添加玩家表单 -->
           <div class="player-form">
-            <input
-              v-model="newPlayerName"
-              class="player-input"
-              placeholder="输入玩家名称"
-              maxlength="12"
-              @keyup.enter="addPlayer"
-            />
-            <div class="color-picker-row">
-              <div
-                v-for="color in presetColors"
-                :key="color"
-                class="color-dot"
-                :class="{ active: newPlayerColor === color }"
-                :style="{ background: color }"
-                @click="newPlayerColor = color"
+            <div class="form-row">
+              <div class="color-select-wrapper" @click.stop>
+                <div
+                  class="color-select-dot"
+                  :style="{ background: newPlayerColor }"
+                  @click="colorSelectOpen = !colorSelectOpen"
+                />
+                <div v-if="colorSelectOpen" class="color-select-dropdown">
+                  <div
+                    v-for="color in presetColors"
+                    :key="color"
+                    class="color-option"
+                    :class="{ active: newPlayerColor === color }"
+                    :style="{ background: color }"
+                    @click="newPlayerColor = color; colorSelectOpen = false"
+                  />
+                </div>
+              </div>
+              <input
+                v-model="newPlayerName"
+                class="player-input"
+                placeholder="输入玩家名称"
+                maxlength="12"
+                @keyup.enter="addPlayer"
               />
             </div>
             <button class="btn-add" @click="addPlayer" :disabled="!canAdd">
@@ -168,6 +177,7 @@ const newPlayerName = ref('');
 const newPlayerColor = ref(presetColors[0]);
 const editingColorIndex = ref(-1);
 const settingsOpen = ref(false);
+const colorSelectOpen = ref(false);
 
 const canvasSize = 380;
 const wheelCanvas = ref<HTMLCanvasElement | null>(null);
@@ -409,6 +419,7 @@ function changePlayerColor(index: number, color: string) {
 
 function closeAll() {
   editingColorIndex.value = -1;
+  colorSelectOpen.value = false;
   closePicker();
 }
 
@@ -666,8 +677,48 @@ onMounted(() => {
   margin-bottom: 1rem;
 }
 
+.form-row {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.color-select-wrapper {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.color-select-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid var(--border);
+  transition: all 0.15s;
+}
+
+.color-select-dot:hover {
+  border-color: var(--accent);
+  transform: scale(1.1);
+}
+
+.color-select-dropdown {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  padding: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+  z-index: 20;
+}
+
 .player-input {
-  width: 100%;
+  flex: 1;
   padding: 0.5rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -680,30 +731,6 @@ onMounted(() => {
 
 .player-input:focus {
   border-color: var(--accent);
-}
-
-.color-picker-row {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.color-dot {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  cursor: pointer;
-  border: 2px solid transparent;
-  transition: all 0.15s;
-}
-
-.color-dot:hover {
-  transform: scale(1.15);
-}
-
-.color-dot.active {
-  border-color: #fff;
-  box-shadow: 0 0 0 2px var(--accent);
 }
 
 .btn-add {
