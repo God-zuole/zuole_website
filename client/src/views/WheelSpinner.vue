@@ -53,6 +53,35 @@
             </div>
           </div>
 
+          <!-- 添加玩家 -->
+          <div class="add-player-row" v-if="players.length < 10">
+            <div class="color-tag-wrapper" @click.stop>
+              <span
+                class="player-color-tag"
+                :style="{ background: newPlayerColor }"
+                @click="openColorDropdown"
+              />
+              <div v-if="colorSelectOpen" class="color-dropdown" :style="colorDropdownStyle" @click.stop>
+                <div
+                  v-for="c in presetColors"
+                  :key="c"
+                  class="color-option"
+                  :class="{ active: newPlayerColor === c }"
+                  :style="{ background: c }"
+                  @click="newPlayerColor = c; colorSelectOpen = false"
+                />
+              </div>
+            </div>
+            <input
+              v-model="newPlayerName"
+              class="player-input"
+              placeholder="输入名称"
+              maxlength="12"
+              @keyup.enter="addPlayer"
+            />
+            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">+</button>
+          </div>
+
           <!-- 玩家列表 -->
           <div class="player-list" v-if="players.length > 0">
             <div
@@ -93,35 +122,6 @@
           </div>
           <div v-else class="empty-hint">
             添加至少 2 位玩家开始游戏
-          </div>
-
-          <!-- 添加玩家 -->
-          <div class="add-player-row" v-if="players.length < 10">
-            <div class="color-tag-wrapper" @click.stop>
-              <span
-                class="player-color-tag"
-                :style="{ background: newPlayerColor }"
-                @click="openColorDropdown"
-              />
-              <div v-if="colorSelectOpen" class="color-dropdown" :style="colorDropdownStyle" @click.stop>
-                <div
-                  v-for="c in presetColors"
-                  :key="c"
-                  class="color-option"
-                  :class="{ active: newPlayerColor === c }"
-                  :style="{ background: c }"
-                  @click="newPlayerColor = c; colorSelectOpen = false"
-                />
-              </div>
-            </div>
-            <input
-              v-model="newPlayerName"
-              class="player-input"
-              placeholder="输入名称"
-              maxlength="12"
-              @keyup.enter="addPlayer"
-            />
-            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">+</button>
           </div>
         </div>
       </div>
