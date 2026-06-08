@@ -270,44 +270,59 @@ function drawWheel() {
   }
 
   const total = totalShares.value;
-  const sliceOrder = getSliceOrder();
-  let currentAngle = -Math.PI / 2;
 
-  for (let s = 0; s < sliceOrder.length; s++) {
-    const player = players.value[sliceOrder[s]];
-    const sliceAngle = (2 * Math.PI) / total;
-    const startAngle = currentAngle;
-    const endAngle = currentAngle + sliceAngle;
-
-    ctx.beginPath();
-    ctx.moveTo(cx, cy);
-    ctx.arc(cx, cy, radius, startAngle, endAngle);
-    ctx.closePath();
-    ctx.fillStyle = player.color;
-    ctx.fill();
-
-    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    currentAngle = endAngle;
-  }
-
-  // 合并连续同色扇区绘制文字（合并模式）或每个份额单独绘制（分裂模式）
   if (!splitMode.value) {
-    let drawAngle = -Math.PI / 2;
+    // 正常模式：每个玩家一个完整扇形，无中间线条
+    let currentAngle = -Math.PI / 2;
     for (let i = 0; i < players.value.length; i++) {
       const player = players.value[i];
       const sliceAngle = (2 * Math.PI * player.share) / total;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = player.color;
+      ctx.fill();
+
+      // 只画玩家之间的分隔线
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.closePath();
+      ctx.stroke();
+
       if (player.share >= total * 0.06) {
-        drawPlayerLabel(ctx, cx, cy, radius, drawAngle, sliceAngle, player.name);
+        drawPlayerLabel(ctx, cx, cy, radius, currentAngle, sliceAngle, player.name);
       }
-      drawAngle += sliceAngle;
+      currentAngle += sliceAngle;
     }
   } else {
-    let drawAngle = -Math.PI / 2;
+    // 分裂模式：每个份额独立扇区
+    const sliceOrder = getSliceOrder();
+    let currentAngle = -Math.PI / 2;
     const sliceAngle = (2 * Math.PI) / total;
-    // 合并连续同色段
+
+    for (let s = 0; s < sliceOrder.length; s++) {
+      const player = players.value[sliceOrder[s]];
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.closePath();
+      ctx.fillStyle = player.color;
+      ctx.fill();
+
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      currentAngle += sliceAngle;
+    }
+
+    // 合并连续同色段绘制文字
+    let drawAngle = -Math.PI / 2;
     let segStart = 0;
     for (let s = 1; s <= sliceOrder.length; s++) {
       if (s === sliceOrder.length || sliceOrder[s] !== sliceOrder[segStart]) {
