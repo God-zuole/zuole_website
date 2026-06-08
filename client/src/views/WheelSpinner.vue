@@ -101,9 +101,9 @@
               <span
                 class="player-color-tag"
                 :style="{ background: newPlayerColor }"
-                @click="colorSelectOpen = !colorSelectOpen"
+                @click="openColorDropdown"
               />
-              <div v-if="colorSelectOpen" class="color-dropdown" @click.stop>
+              <div v-if="colorSelectOpen" class="color-dropdown" :style="colorDropdownStyle" @click.stop>
                 <div
                   v-for="c in presetColors"
                   :key="c"
@@ -144,13 +144,17 @@ const presetColors = [
   '#6d4c41', '#546e7a', '#7e57c2', '#26a69a',
 ];
 
-const players = ref<Player[]>([]);
+const players = ref<Player[]>([
+  { name: '张三', color: presetColors[0], share: 1 },
+  { name: '李四', color: presetColors[1], share: 1 },
+]);
 const totalShares = ref(2);
 const newPlayerName = ref('');
 const newPlayerColor = ref(presetColors[0]);
 const editingColorIndex = ref(-1);
 const settingsOpen = ref(false);
 const colorSelectOpen = ref(false);
+const colorDropdownStyle = ref<Record<string, string>>({});
 
 const canvasSize = 380;
 const wheelCanvas = ref<HTMLCanvasElement | null>(null);
@@ -175,6 +179,18 @@ function incTotalShares() { if (totalShares.value < 100) totalShares.value++; }
 function decTotalShares() { if (totalShares.value > 2) totalShares.value--; }
 function incShare(i: number) { if (remainingShares.value > 0) players.value[i].share++; }
 function decShare(i: number) { if (players.value[i].share > 1) players.value[i].share--; }
+
+function openColorDropdown(e: Event) {
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  colorDropdownStyle.value = {
+    position: 'fixed',
+    top: rect.bottom + 6 + 'px',
+    left: Math.max(8, rect.left - 20) + 'px',
+    transform: 'none',
+  };
+  colorSelectOpen.value = !colorSelectOpen.value;
+}
 
 // ---- 转盘绘制 ----
 
