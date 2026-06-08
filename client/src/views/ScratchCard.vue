@@ -18,6 +18,11 @@
     </div>
 
     <div class="game-area">
+      <!-- 预览图 -->
+      <div v-if="!ticketLoaded" class="card-preview">
+        <img :src="superMarbleImg" class="preview-img" alt="超级弹珠" draggable="false" />
+      </div>
+
       <!-- 超级弹珠 -->
       <div v-if="ticketLoaded" class="card-container">
         <div
@@ -532,6 +537,22 @@ async function loadTicket() {
   gap: 1.5rem;
 }
 
+/* 预览图 */
+.card-preview {
+  width: 340px;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5);
+}
+
+.preview-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
 /* ============ 超级弹珠卡片 ============ */
 .card-container {
   display: flex;
@@ -868,6 +889,10 @@ async function loadTicket() {
   }
 
   .card-wrapper {
+    width: 300px;
+  }
+
+  .card-preview {
     width: 300px;
   }
 }
