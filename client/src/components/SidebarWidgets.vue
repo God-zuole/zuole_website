@@ -26,10 +26,6 @@ const widgets = [
   { name: '好感度排名', desc: '给容器打分排名', icon: '🏆', ready: true, route: '/games/favorability' },
   { name: '刮刮乐', desc: '刮彩票碰运气', icon: '🎫', ready: true, route: '/games/scratch-card' },
   { name: '大转盘', desc: '随机选人转盘', icon: '🎡', ready: true, route: '/games/wheel-spinner' },
-  { name: '贪吃蛇', desc: '经典小游戏', icon: '🐍', ready: false },
-  { name: '计算器', desc: '在线计算器', icon: '🧮', ready: false },
-  { name: 'Markdown 预览', desc: '实时预览编辑器', icon: '📝', ready: false },
-  { name: 'JSON 格式化', desc: 'JSON 美化工具', icon: '🔧', ready: false },
 ];
 </script>
 
