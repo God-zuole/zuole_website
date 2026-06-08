@@ -28,7 +28,12 @@
 
     <div v-if="ticket" class="ticket-card">
       <div class="ticket-header">
-        <span class="ticket-code">{{ ticket.redemption_code }}</span>
+        <div class="ticket-code-group">
+          <span class="ticket-code">{{ ticket.redemption_code }}</span>
+          <button class="btn-copy" @click="handleCopy" :title="copied ? '已复制' : '复制兑换码'">
+            {{ copied ? '✅' : '📋' }}
+          </button>
+        </div>
         <span class="ticket-status" :class="{ redeemed: ticket.is_redeemed }">
           {{ ticket.is_redeemed ? '已兑换' : '未兑换' }}
         </span>
@@ -88,6 +93,26 @@ const error = ref('');
 const searching = ref(false);
 const loadingRandom = ref(false);
 const redeeming = ref(false);
+const copied = ref(false);
+
+async function handleCopy() {
+  if (!ticket.value) return;
+  try {
+    await navigator.clipboard.writeText(ticket.value.redemption_code);
+    copied.value = true;
+    setTimeout(() => { copied.value = false; }, 1500);
+  } catch {
+    // fallback
+    const input = document.createElement('input');
+    input.value = ticket.value.redemption_code;
+    document.body.appendChild(input);
+    input.select();
+    document.execCommand('copy');
+    document.body.removeChild(input);
+    copied.value = true;
+    setTimeout(() => { copied.value = false; }, 1500);
+  }
+}
 
 async function handleSearch() {
   const code = searchCode.value.trim().toUpperCase();
@@ -266,6 +291,27 @@ async function handleRedeem() {
   font-family: var(--font-mono);
   letter-spacing: 0.1em;
   color: var(--accent);
+}
+
+.ticket-code-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn-copy {
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 0.25rem 0.5rem;
+  cursor: pointer;
+  font-size: 1rem;
+  line-height: 1;
+  transition: border-color 0.2s;
+}
+
+.btn-copy:hover {
+  border-color: var(--accent);
 }
 
 .ticket-status {
