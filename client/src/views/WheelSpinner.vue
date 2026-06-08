@@ -3,6 +3,15 @@
     <div class="game-layout">
       <!-- 转盘区域 -->
       <div class="wheel-area">
+        <div class="wheel-title" :class="{ editing: titleEditing }">
+          <input
+            class="wheel-title-input"
+            v-model="wheelTitle"
+            @focus="titleEditing = true"
+            @blur="titleEditing = false"
+            maxlength="20"
+          />
+        </div>
         <div class="wheel-container">
           <div class="pointer">▼</div>
           <canvas
@@ -167,6 +176,8 @@ const editingColorIndex = ref(-1);
 const settingsOpen = ref(false);
 const colorSelectOpen = ref(false);
 const splitMode = ref(false);
+const wheelTitle = ref('超级大转盘');
+const titleEditing = ref(false);
 const colorDropdownStyle = ref<Record<string, string>>({});
 const playerDropdownStyle = ref<Record<string, string>>({});
 
@@ -973,6 +984,46 @@ onMounted(() => {
   flex-direction: column;
   align-items: center;
   gap: 1.5rem;
+}
+
+.wheel-title {
+  text-align: center;
+}
+
+.wheel-title-input {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--text-primary);
+  outline: none;
+  padding: 0.2rem 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  letter-spacing: 0.08em;
+  background-image: linear-gradient(135deg, var(--accent), #e040fb, #ffd740);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.wheel-title-input:hover {
+  border-color: var(--border);
+}
+
+.wheel-title-input:focus {
+  border-color: var(--accent);
+  background-image: none;
+  -webkit-text-fill-color: var(--text-primary);
+}
+
+.wheel-title.editing .wheel-title-input {
+  background-image: none;
+  -webkit-text-fill-color: var(--text-primary);
 }
 
 .wheel-container {
