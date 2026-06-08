@@ -115,7 +115,6 @@
         </div>
       </div>
     </Transition>
-    </div>
 
     <!-- 浮动滚轮选择器 -->
     <Transition name="picker-fade">
