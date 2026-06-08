@@ -1,6 +1,6 @@
 <template>
   <div class="sidebar-profile">
-    <div class="avatar">Z</div>
+    <img class="avatar" src="/head.jpg" alt="avatar" />
     <div class="profile-main">
       <h2 class="name">Zuole</h2>
       <p class="bio">记录学习与生活的点滴</p>
@@ -36,15 +36,10 @@ defineProps<{ postCount: number }>();
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: var(--bg-tertiary);
+  object-fit: cover;
   border: 2px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--accent);
   margin: 0 auto 1rem;
+  display: block;
 }
 
 .name {
@@ -116,7 +111,6 @@ defineProps<{ postCount: number }>();
   .avatar {
     width: 40px;
     height: 40px;
-    font-size: 1.1rem;
     margin: 0;
     flex-shrink: 0;
   }

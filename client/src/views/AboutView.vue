@@ -1,7 +1,7 @@
 <template>
   <div class="about">
     <div class="about-header">
-      <div class="avatar">Z</div>
+      <img class="avatar" src="/head.jpg" alt="avatar" />
       <h1 class="name">Zuole</h1>
       <p class="bio">记录学习与生活的点滴</p>
       <div class="links">
@@ -69,15 +69,10 @@ onMounted(loadPosts);
   width: 80px;
   height: 80px;
   border-radius: 50%;
-  background: var(--bg-secondary);
+  object-fit: cover;
   border: 2px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 2rem;
-  font-weight: 700;
-  color: var(--accent);
   margin: 0 auto 1rem;
+  display: block;
 }
 
 .name {
@@ -172,7 +167,6 @@ onMounted(loadPosts);
   .avatar {
     width: 64px;
     height: 64px;
-    font-size: 1.5rem;
   }
 }
 </style>
