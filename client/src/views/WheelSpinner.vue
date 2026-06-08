@@ -13,7 +13,7 @@
             :style="{ transform: `rotate(${rotation}deg)` }"
           />
           <div class="center-circle" @click="spin" :class="{ disabled: !canSpin }">
-            <span v-if="!spinning">{{ canSpin ? 'GO' : '需2人' }}</span>
+            <span v-if="!spinning">{{ canSpin ? 'GO' : '未就绪' }}</span>
             <span v-else class="spinning-text">...</span>
           </div>
         </div>
@@ -29,7 +29,7 @@
 
       <!-- 设置按钮 -->
       <button class="btn-settings" @click.stop="settingsOpen = true">
-        ⚙ 设置玩家
+        ⚙ 玩家编辑器
       </button>
     </div>
 
