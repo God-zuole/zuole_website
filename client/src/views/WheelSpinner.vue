@@ -98,9 +98,9 @@
                   <span
                     class="player-color-tag"
                     :style="{ background: player.color }"
-                    @click.stop="editingColorIndex = editingColorIndex === index ? -1 : index"
+                    @click.stop="openPlayerColorDropdown($event, index)"
                   />
-                  <div v-if="editingColorIndex === index" class="color-dropdown" @click.stop>
+                  <div v-if="editingColorIndex === index" class="color-dropdown" :style="playerDropdownStyle" @click.stop>
                     <div
                       v-for="c in presetColors"
                       :key="c"
@@ -161,6 +161,7 @@ const editingColorIndex = ref(-1);
 const settingsOpen = ref(false);
 const colorSelectOpen = ref(false);
 const colorDropdownStyle = ref<Record<string, string>>({});
+const playerDropdownStyle = ref<Record<string, string>>({});
 
 const canvasSize = 380;
 const wheelCanvas = ref<HTMLCanvasElement | null>(null);
@@ -196,6 +197,22 @@ function openColorDropdown(e: Event) {
     transform: 'none',
   };
   colorSelectOpen.value = !colorSelectOpen.value;
+}
+
+function openPlayerColorDropdown(e: Event, index: number) {
+  if (editingColorIndex.value === index) {
+    editingColorIndex.value = -1;
+    return;
+  }
+  const el = e.currentTarget as HTMLElement;
+  const rect = el.getBoundingClientRect();
+  playerDropdownStyle.value = {
+    position: 'fixed',
+    top: rect.bottom + 6 + 'px',
+    left: Math.max(8, rect.left - 20) + 'px',
+    transform: 'none',
+  };
+  editingColorIndex.value = index;
 }
 
 // ---- 转盘绘制 ----
