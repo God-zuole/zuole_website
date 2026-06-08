@@ -1,8 +1,27 @@
 <template>
   <div class="scratch-card-page">
     <div class="game-area">
+      <!-- 兑换码输入 -->
+      <div v-if="!ticketLoaded" class="code-input-area">
+        <h2 class="code-title">🎫 输入兑换码</h2>
+        <div class="code-form">
+          <input
+            v-model="codeInput"
+            type="text"
+            class="code-field"
+            placeholder="请输入兑换码"
+            maxlength="10"
+            @keyup.enter="loadTicket"
+          />
+          <button class="btn-primary" @click="loadTicket" :disabled="loadingCode">
+            {{ loadingCode ? '加载中...' : '确认' }}
+          </button>
+        </div>
+        <p v-if="codeError" class="code-error">{{ codeError }}</p>
+      </div>
+
       <!-- 超级弹珠 -->
-      <div v-if="currentType === 'super-marble'" class="card-container">
+      <div v-if="ticketLoaded" class="card-container">
         <div
           class="card-wrapper"
           @mousedown="onCardMouseDown"
@@ -55,18 +74,10 @@
           <canvas ref="overlayCanvas" class="overlay-canvas" />
         </div>
 
-        <!-- 奖金汇总 -->
-        <div v-if="totalWin > 0 || gameData.revealed" class="prize-summary">
-          <span class="prize-label">中奖金额</span>
-          <span class="prize-amount" :class="{ jackpot: isJackpot }">
-            {{ isJackpot ? '🍀 全盘中奖！' : '' }} ¥{{ totalWin.toLocaleString() }}
-          </span>
-        </div>
       </div>
 
       <!-- 操作按钮 -->
-      <div class="actions">
-        <button @click="newCard" class="btn-primary">🔄 新的一张</button>
+      <div v-if="ticketLoaded" class="actions">
         <button
           v-if="!gameData.revealed"
           @click="revealAll"
@@ -90,31 +101,14 @@
         </div>
       </Transition>
 
-      <!-- 中奖记录 -->
-      <div class="history">
-        <h3>中奖记录</h3>
-        <div v-if="history.length === 0" class="history-empty">还没有记录，快来试试吧！</div>
-        <div v-else class="history-list">
-          <div v-for="(item, i) in history" :key="i" class="history-item">
-            <span class="history-icon">{{ item.won ? '🎉' : '😢' }}</span>
-            <span class="history-name">
-              超级弹珠
-              <template v-if="item.jackpot"> · 全盘中奖</template>
-              <template v-else-if="item.won"> · {{ item.balls }} 颗弹珠命中</template>
-              <template v-else> · 未中奖</template>
-            </span>
-            <span class="history-prize">¥{{ item.prize.toLocaleString() }}</span>
-            <span class="history-time">{{ item.time }}</span>
-          </div>
-        </div>
-      </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted, nextTick, reactive, computed } from 'vue';
+import { ref, nextTick, reactive, computed } from 'vue';
 import superMarbleImg from '../../../pic/刮刮乐-超级弹珠.jpg';
+import { getLotteryByCode } from '../api';
 
 // ============ 类型定义 ============
 interface MarbleData {
@@ -139,26 +133,11 @@ interface GameData {
   revealed: boolean;
 }
 
-interface HistoryItem {
-  prize: number;
-  balls: number;
-  jackpot: boolean;
-  won: boolean;
-  time: string;
-}
-
-// ============ 彩票类型 ============
-const lotteryTypes = [
-  { id: 'super-marble', name: '超级弹珠', icon: '🔮' },
-];
-
-const currentType = ref('super-marble');
-
-function switchType(id: string) {
-  if (id === currentType.value) return;
-  currentType.value = id;
-  newCard();
-}
+// ============ 兑换码 ============
+const codeInput = ref('');
+const ticketLoaded = ref(false);
+const loadingCode = ref(false);
+const codeError = ref('');
 
 // ============ 超级弹珠 ============
 
@@ -183,7 +162,6 @@ const winRects: { left: number; top: number; w: number; h: number }[] = [];
 const marbleRects: { left: number; top: number; w: number; h: number }[] = [];
 const isScratching = ref(false);
 const showResult = ref(false);
-const history = reactive<HistoryItem[]>([]);
 
 // 中奖计算
 const winCount = computed(() => gameData.marbles.filter((m) => m.revealed && m.isWin).length);
@@ -213,12 +191,8 @@ function shuffle<T>(arr: T[]): T[] {
   return a;
 }
 
-// 从后端获取一局数据
-async function generateGame(): Promise<{ marbles: MarbleData[]; winningBalls: WinningBall[] }> {
-  const res = await fetch('/api/lottery/random');
-  if (!res.ok) throw new Error('获取彩票数据失败');
-  const ticket = await res.json();
-
+// 从彩票数据构建游戏
+function buildGame(ticket: { winning_numbers: number[]; grid_numbers: number[]; prizes: number[] }): { marbles: MarbleData[]; winningBalls: WinningBall[] } {
   const winningNumbers: number[] = ticket.winning_numbers;
   const gridNumbers: number[] = [...ticket.grid_numbers];
   const prizes: number[] = [...ticket.prizes];
@@ -506,44 +480,36 @@ function revealAll() {
 
   gameData.revealed = true;
   showResult.value = true;
-
-  // 记录
-  const won = winCount.value > 0 || isJackpot.value;
-  const now = new Date();
-  history.unshift({
-    prize: totalWin.value,
-    balls: winCount.value,
-    jackpot: isJackpot.value,
-    won,
-    time: `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`,
-  });
-  if (history.length > 20) history.pop();
 }
 
-// 新的一张
-async function newCard() {
-  showResult.value = false;
-  gameData.revealed = false;
+// 输入兑换码加载彩票
+async function loadTicket() {
+  const code = codeInput.value.trim().toUpperCase();
+  if (!code) {
+    codeError.value = '请输入兑换码';
+    return;
+  }
+  codeError.value = '';
+  loadingCode.value = true;
   try {
-    const data = await generateGame();
+    const ticket = await getLotteryByCode(code);
+    if (ticket.is_redeemed) {
+      codeError.value = '该兑换码已使用';
+      return;
+    }
+    const data = buildGame(ticket);
     gameData.marbles = data.marbles;
     gameData.winningBalls = data.winningBalls;
+    gameData.revealed = false;
+    showResult.value = false;
+    ticketLoaded.value = true;
     initOverlay();
-  } catch (err) {
-    console.error('获取彩票失败:', err);
+  } catch (err: any) {
+    codeError.value = err.response?.data?.error || '兑换码无效';
+  } finally {
+    loadingCode.value = false;
   }
 }
-
-onMounted(async () => {
-  try {
-    const data = await generateGame();
-    gameData.marbles = data.marbles;
-    gameData.winningBalls = data.winningBalls;
-    initOverlay();
-  } catch (err) {
-    console.error('获取彩票失败:', err);
-  }
-});
 </script>
 
 <style scoped>
@@ -551,43 +517,6 @@ onMounted(async () => {
   max-width: 800px;
   margin: 0 auto;
   padding: 2rem 1rem;
-}
-
-/* 彩票类型选择 */
-.lottery-selector {
-  display: flex;
-  justify-content: center;
-  gap: 0.75rem;
-  margin-bottom: 2rem;
-  flex-wrap: wrap;
-}
-
-.lottery-type-btn {
-  display: flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.5rem 1.2rem;
-  border-radius: 20px;
-  border: 2px solid var(--border);
-  background: var(--bg-secondary);
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.lottery-type-btn:hover {
-  border-color: var(--accent);
-}
-
-.lottery-type-btn.active {
-  border-color: var(--accent);
-  background: rgba(88, 166, 255, 0.15);
-  color: var(--accent);
-}
-
-.lottery-type-icon {
-  font-size: 1.2rem;
 }
 
 .game-area {
@@ -802,31 +731,47 @@ onMounted(async () => {
   pointer-events: none;
 }
 
-/* 奖金汇总 */
-.prize-summary {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.6rem 1.5rem;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
+/* 兑换码输入 */
+.code-input-area {
+  text-align: center;
+  padding: 3rem 1rem;
 }
 
-.prize-label {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
-}
-
-.prize-amount {
-  font-size: 1.5rem;
-  font-weight: 700;
+.code-title {
+  font-size: 1.3rem;
+  margin-bottom: 1.5rem;
   color: var(--text-primary);
 }
 
-.prize-amount.jackpot {
-  color: #ffd700;
-  text-shadow: 0 0 10px rgba(255, 215, 0, 0.4);
+.code-form {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  align-items: center;
+}
+
+.code-field {
+  padding: 0.6rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 1rem;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  width: 200px;
+}
+
+.code-field:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.code-error {
+  color: #f85149;
+  font-size: 0.85rem;
+  margin-top: 0.75rem;
 }
 
 /* 操作按钮 */
@@ -909,70 +854,6 @@ onMounted(async () => {
   color: var(--text-primary);
   font-family: var(--font-mono);
   font-weight: 600;
-}
-
-/* 中奖记录 */
-.history {
-  width: 100%;
-  max-width: 400px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 1.25rem;
-}
-
-.history h3 {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  margin-bottom: 0.75rem;
-}
-
-.history-empty {
-  color: var(--text-secondary);
-  font-size: 0.85rem;
-  text-align: center;
-  padding: 1rem 0;
-}
-
-.history-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  max-height: 200px;
-  overflow-y: auto;
-}
-
-.history-item {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.5rem 0.6rem;
-  background: var(--bg-tertiary);
-  border-radius: 6px;
-  font-size: 0.85rem;
-}
-
-.history-icon {
-  font-size: 1.2rem;
-}
-
-.history-name {
-  flex: 1;
-  color: var(--text-primary);
-}
-
-.history-prize {
-  font-weight: 600;
-  color: #ffd700;
-  font-family: var(--font-mono);
-  min-width: 50px;
-  text-align: right;
-}
-
-.history-time {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  font-family: var(--font-mono);
 }
 
 /* 弹窗动画 */
