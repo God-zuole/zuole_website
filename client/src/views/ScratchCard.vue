@@ -1,25 +1,22 @@
 <template>
   <div class="scratch-card-page">
-    <div class="game-area">
-      <!-- 兑换码输入 -->
-      <div v-if="!ticketLoaded" class="code-input-area">
-        <h2 class="code-title">🎫 输入兑换码</h2>
-        <div class="code-form">
-          <input
-            v-model="codeInput"
-            type="text"
-            class="code-field"
-            placeholder="请输入兑换码"
-            maxlength="10"
-            @keyup.enter="loadTicket"
-          />
-          <button class="btn-primary" @click="loadTicket" :disabled="loadingCode">
-            {{ loadingCode ? '加载中...' : '确认' }}
-          </button>
-        </div>
-        <p v-if="codeError" class="code-error">{{ codeError }}</p>
-      </div>
+    <!-- 兑换码输入 -->
+    <div class="code-bar">
+      <input
+        v-model="codeInput"
+        type="text"
+        class="code-field"
+        placeholder="输入兑换码"
+        maxlength="10"
+        @keyup.enter="loadTicket"
+      />
+      <button class="btn-primary" @click="loadTicket" :disabled="loadingCode">
+        {{ loadingCode ? '加载中...' : '刮卡' }}
+      </button>
+      <span v-if="codeError" class="code-error">{{ codeError }}</span>
+    </div>
 
+    <div class="game-area">
       <!-- 超级弹珠 -->
       <div v-if="ticketLoaded" class="card-container">
         <div
@@ -78,7 +75,6 @@
 
       <!-- 操作按钮 -->
       <div v-if="ticketLoaded" class="actions">
-        <button @click="resetCard" class="btn-primary">🎫 再来一张</button>
         <button
           v-if="!gameData.revealed"
           @click="revealAll"
@@ -483,17 +479,6 @@ function revealAll() {
   showResult.value = true;
 }
 
-// 返回兑换码输入
-function resetCard() {
-  ticketLoaded.value = false;
-  codeInput.value = '';
-  codeError.value = '';
-  gameData.marbles = [];
-  gameData.winningBalls = [];
-  gameData.revealed = false;
-  showResult.value = false;
-}
-
 // 输入兑换码加载彩票
 async function loadTicket() {
   const code = codeInput.value.trim().toUpperCase();
@@ -744,35 +729,25 @@ async function loadTicket() {
 }
 
 /* 兑换码输入 */
-.code-input-area {
-  text-align: center;
-  padding: 3rem 1rem;
-}
-
-.code-title {
-  font-size: 1.3rem;
-  margin-bottom: 1.5rem;
-  color: var(--text-primary);
-}
-
-.code-form {
+.code-bar {
   display: flex;
-  gap: 0.75rem;
-  justify-content: center;
+  gap: 0.5rem;
   align-items: center;
+  justify-content: center;
+  margin-bottom: 1.5rem;
 }
 
 .code-field {
-  padding: 0.6rem 1rem;
+  padding: 0.5rem 0.75rem;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 8px;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: 0.9rem;
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  width: 200px;
+  width: 180px;
 }
 
 .code-field:focus {
@@ -782,8 +757,7 @@ async function loadTicket() {
 
 .code-error {
   color: #f85149;
-  font-size: 0.85rem;
-  margin-top: 0.75rem;
+  font-size: 0.8rem;
 }
 
 /* 操作按钮 */
