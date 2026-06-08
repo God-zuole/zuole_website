@@ -339,6 +339,7 @@ function drawWheel() {
     let currentAngle = -Math.PI / 2;
     const sliceAngle = (2 * Math.PI) / total;
 
+    // 第一遍：填充所有扇形
     for (let s = 0; s < sliceOrder.length; s++) {
       const idx = sliceOrder[s];
       ctx.beginPath();
@@ -347,11 +348,23 @@ function drawWheel() {
       ctx.closePath();
       ctx.fillStyle = idx === -1 ? '#2a2a2a' : players.value[idx].color;
       ctx.fill();
+      currentAngle += sliceAngle;
+    }
 
-      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-
+    // 第二遍：只在不同玩家之间画分隔线
+    currentAngle = -Math.PI / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+    ctx.lineWidth = 2;
+    for (let s = 0; s < sliceOrder.length; s++) {
+      const cur = sliceOrder[s];
+      const next = sliceOrder[(s + 1) % sliceOrder.length];
+      if (cur !== next) {
+        const angle = currentAngle + sliceAngle;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+        ctx.stroke();
+      }
       currentAngle += sliceAngle;
     }
 
