@@ -494,6 +494,10 @@ watch(players, () => {
   nextTick(drawWheel);
 }, { deep: true });
 
+watch(splitMode, () => {
+  nextTick(drawWheel);
+});
+
 watch(totalShares, (newVal, oldVal) => {
   if (newVal < oldVal) {
     let used = 0;
