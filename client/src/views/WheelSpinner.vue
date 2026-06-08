@@ -27,81 +27,94 @@
         </Transition>
       </div>
 
-      <!-- 控制面板 -->
-      <div class="control-panel">
-        <h3 class="panel-title">玩家列表</h3>
+      <!-- 设置按钮 -->
+      <button class="btn-settings" @click.stop="settingsOpen = true">
+        ⚙ 设置玩家
+      </button>
+    </div>
 
-        <!-- 整体份额 -->
-        <div class="shares-config">
-          <div class="shares-row" @click.stop="openPicker('total')">
-            <span class="config-label">总份额</span>
-            <span class="share-badge">{{ totalShares }}<span class="badge-icon">✎</span></span>
+    <!-- 玩家设置弹窗 -->
+    <Transition name="modal-fade">
+      <div v-if="settingsOpen" class="modal-overlay" @click.self="settingsOpen = false">
+        <div class="modal-box" @click.stop>
+          <div class="modal-header">
+            <h3 class="modal-title">玩家设置</h3>
+            <button class="modal-close" @click="settingsOpen = false">✕</button>
           </div>
-          <div class="shares-remain">
-            剩余 <strong>{{ remainingShares }}</strong>
-          </div>
-        </div>
 
-        <!-- 添加玩家表单 -->
-        <div class="player-form">
-          <input
-            v-model="newPlayerName"
-            class="player-input"
-            placeholder="输入玩家名称"
-            maxlength="12"
-            @keyup.enter="addPlayer"
-          />
-          <div class="color-picker-row">
-            <div
-              v-for="color in presetColors"
-              :key="color"
-              class="color-dot"
-              :class="{ active: newPlayerColor === color }"
-              :style="{ background: color }"
-              @click="newPlayerColor = color"
-            />
-          </div>
-          <button class="btn-add" @click="addPlayer" :disabled="!canAdd">
-            ＋ 添加玩家
-          </button>
-        </div>
-
-        <!-- 玩家列表 -->
-        <div class="player-list" v-if="players.length > 0">
-          <div
-            v-for="(player, index) in players"
-            :key="index"
-            class="player-item"
-          >
-            <div class="color-tag-wrapper">
-              <span
-                class="player-color-tag"
-                :style="{ background: player.color }"
-                @click.stop="editingColorIndex = editingColorIndex === index ? -1 : index"
-              />
-              <div v-if="editingColorIndex === index" class="color-dropdown" @click.stop>
-                <div
-                  v-for="c in presetColors"
-                  :key="c"
-                  class="color-option"
-                  :class="{ active: player.color === c }"
-                  :style="{ background: c }"
-                  @click="changePlayerColor(index, c)"
-                />
-              </div>
+          <!-- 整体份额 -->
+          <div class="shares-config">
+            <div class="shares-row" @click.stop="openPicker('total')">
+              <span class="config-label">总份额</span>
+              <span class="share-badge">{{ totalShares }}<span class="badge-icon">✎</span></span>
             </div>
-            <span class="player-name-text">{{ player.name }}</span>
-            <span
-              class="share-badge share-badge-sm"
-              @click.stop="openPicker('share', index)"
-            >×{{ player.share }}<span class="badge-icon">✎</span></span>
-            <button class="btn-remove" @click="removePlayer(index)">✕</button>
+            <div class="shares-remain">
+              剩余 <strong>{{ remainingShares }}</strong>
+            </div>
           </div>
-        </div>
-        <div v-else class="empty-hint">
-          还没有玩家，添加至少 2 位开始游戏
+
+          <!-- 添加玩家表单 -->
+          <div class="player-form">
+            <input
+              v-model="newPlayerName"
+              class="player-input"
+              placeholder="输入玩家名称"
+              maxlength="12"
+              @keyup.enter="addPlayer"
+            />
+            <div class="color-picker-row">
+              <div
+                v-for="color in presetColors"
+                :key="color"
+                class="color-dot"
+                :class="{ active: newPlayerColor === color }"
+                :style="{ background: color }"
+                @click="newPlayerColor = color"
+              />
+            </div>
+            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">
+              ＋ 添加玩家 {{ players.length }}/10
+            </button>
+          </div>
+
+          <!-- 玩家列表 -->
+          <div class="player-list" v-if="players.length > 0">
+            <div
+              v-for="(player, index) in players"
+              :key="index"
+              class="player-item"
+            >
+              <div class="color-tag-wrapper">
+                <span
+                  class="player-color-tag"
+                  :style="{ background: player.color }"
+                  @click.stop="editingColorIndex = editingColorIndex === index ? -1 : index"
+                />
+                <div v-if="editingColorIndex === index" class="color-dropdown" @click.stop>
+                  <div
+                    v-for="c in presetColors"
+                    :key="c"
+                    class="color-option"
+                    :class="{ active: player.color === c }"
+                    :style="{ background: c }"
+                    @click="changePlayerColor(index, c)"
+                  />
+                </div>
+              </div>
+              <span class="player-name-text">{{ player.name }}</span>
+              <span
+                class="share-badge share-badge-sm"
+                @click.stop="openPicker('share', index)"
+              >×{{ player.share }}<span class="badge-icon">✎</span></span>
+              <button class="btn-remove" @click="removePlayer(index)">✕</button>
+            </div>
+          </div>
+          <div v-else class="empty-hint">
+            还没有玩家，添加至少 2 位开始游戏
+          </div>
         </div>
       </div>
+    </Transition>
     </div>
 
     <!-- 浮动滚轮选择器 -->
@@ -155,6 +168,7 @@ const totalShares = ref(10);
 const newPlayerName = ref('');
 const newPlayerColor = ref(presetColors[0]);
 const editingColorIndex = ref(-1);
+const settingsOpen = ref(false);
 
 const canvasSize = 380;
 const wheelCanvas = ref<HTMLCanvasElement | null>(null);
@@ -166,7 +180,7 @@ const usedShares = computed(() => players.value.reduce((s, p) => s + p.share, 0)
 const remainingShares = computed(() => totalShares.value - usedShares.value);
 
 const canAdd = computed(() => {
-  return newPlayerName.value.trim().length > 0 && remainingShares.value > 0;
+  return newPlayerName.value.trim().length > 0 && remainingShares.value > 0 && players.value.length < 10;
 });
 
 const canSpin = computed(() => {
@@ -502,23 +516,77 @@ onMounted(() => {
   align-items: center;
 }
 
-.control-panel {
-  width: 380px;
+/* 设置按钮 */
+.btn-settings {
+  padding: 0.55rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.btn-settings:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* 弹窗 */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  padding: 1rem;
+}
+
+.modal-box {
+  width: 360px;
   max-width: 100%;
+  max-height: 80vh;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.25rem;
-  flex-shrink: 0;
+  overflow-y: auto;
 }
 
-.panel-title {
-  font-size: 0.95rem;
-  color: var(--text-secondary);
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   margin-bottom: 1rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
+
+.modal-title {
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.modal-close {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  transition: all 0.15s;
+}
+
+.modal-close:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.modal-fade-enter-active { transition: opacity 0.2s; }
+.modal-fade-leave-active { transition: opacity 0.15s; }
+.modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
 
 /* 份额配置 */
 .shares-config {
@@ -966,11 +1034,6 @@ onMounted(() => {
 .pop-leave-to { opacity: 0; transform: scale(0.9); }
 
 @media (max-width: 700px) {
-  .control-panel {
-    width: 100%;
-    max-width: 380px;
-  }
-
   .wheel-container {
     width: 320px;
     height: 320px;
@@ -979,6 +1042,10 @@ onMounted(() => {
   .wheel-canvas {
     width: 320px;
     height: 320px;
+  }
+
+  .modal-box {
+    width: 100%;
   }
 }
 </style>
