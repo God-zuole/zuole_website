@@ -54,70 +54,76 @@
           </div>
 
           <!-- 添加玩家 -->
-          <div class="add-player-row" v-if="players.length < 10">
-            <div class="color-tag-wrapper" @click.stop>
-              <span
-                class="player-color-tag"
-                :style="{ background: newPlayerColor }"
-                @click="openColorDropdown"
-              />
-              <div v-if="colorSelectOpen" class="color-dropdown" :style="colorDropdownStyle" @click.stop>
-                <div
-                  v-for="c in presetColors"
-                  :key="c"
-                  class="color-option"
-                  :class="{ active: newPlayerColor === c }"
-                  :style="{ background: c }"
-                  @click="newPlayerColor = c; colorSelectOpen = false"
-                />
-              </div>
-            </div>
-            <input
-              v-model="newPlayerName"
-              class="player-input"
-              placeholder="输入名称"
-              maxlength="12"
-              @keyup.enter="addPlayer"
-            />
-            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">+</button>
-          </div>
-
-          <!-- 玩家列表 -->
-          <div class="player-list" v-if="players.length > 0">
-            <div
-              v-for="(player, index) in players"
-              :key="index"
-              class="player-item"
-            >
+          <div class="section-add" v-if="players.length < 10">
+            <div class="section-label">添加玩家</div>
+            <div class="add-player-row">
               <div class="color-tag-wrapper" @click.stop>
                 <span
                   class="player-color-tag"
-                  :style="{ background: player.color }"
-                  @click.stop="editingColorIndex = editingColorIndex === index ? -1 : index"
+                  :style="{ background: newPlayerColor }"
+                  @click="openColorDropdown"
                 />
-                <div v-if="editingColorIndex === index" class="color-dropdown" @click.stop>
+                <div v-if="colorSelectOpen" class="color-dropdown" :style="colorDropdownStyle" @click.stop>
                   <div
                     v-for="c in presetColors"
                     :key="c"
                     class="color-option"
-                    :class="{ active: player.color === c }"
+                    :class="{ active: newPlayerColor === c }"
                     :style="{ background: c }"
-                    @click="changePlayerColor(index, c)"
+                    @click="newPlayerColor = c; colorSelectOpen = false"
                   />
                 </div>
               </div>
               <input
-                class="player-name-input"
-                v-model="player.name"
+                v-model="newPlayerName"
+                class="player-input"
+                placeholder="输入名称"
                 maxlength="12"
-                @click.stop
+                @keyup.enter="addPlayer"
               />
-              <div class="stepper stepper-sm">
-                <button class="stepper-btn" @click="decShare(index)" :disabled="player.share <= 1">−</button>
-                <span class="stepper-value">{{ player.share }}</span>
-                <button class="stepper-btn" @click="incShare(index)" :disabled="remainingShares <= 0">+</button>
+              <button class="btn-add" @click="addPlayer" :disabled="!canAdd">+</button>
+            </div>
+          </div>
+
+          <!-- 玩家列表 -->
+          <div class="section-players" v-if="players.length > 0">
+            <div class="section-label">当前玩家</div>
+            <div class="player-list">
+              <div
+                v-for="(player, index) in players"
+                :key="index"
+                class="player-item"
+              >
+                <div class="color-tag-wrapper" @click.stop>
+                  <span
+                    class="player-color-tag"
+                    :style="{ background: player.color }"
+                    @click.stop="editingColorIndex = editingColorIndex === index ? -1 : index"
+                  />
+                  <div v-if="editingColorIndex === index" class="color-dropdown" @click.stop>
+                    <div
+                      v-for="c in presetColors"
+                      :key="c"
+                      class="color-option"
+                      :class="{ active: player.color === c }"
+                      :style="{ background: c }"
+                      @click="changePlayerColor(index, c)"
+                    />
+                  </div>
+                </div>
+                <input
+                  class="player-name-input"
+                  v-model="player.name"
+                  maxlength="12"
+                  @click.stop
+                />
+                <div class="stepper stepper-sm">
+                  <button class="stepper-btn" @click="decShare(index)" :disabled="player.share <= 1">−</button>
+                  <span class="stepper-value">{{ player.share }}</span>
+                  <button class="stepper-btn" @click="incShare(index)" :disabled="remainingShares <= 0">+</button>
+                </div>
+                <button class="btn-remove" @click="removePlayer(index)">✕</button>
               </div>
-              <button class="btn-remove" @click="removePlayer(index)">✕</button>
             </div>
           </div>
           <div v-else class="empty-hint">
@@ -692,7 +698,20 @@ onMounted(() => {
   color: var(--text-secondary);
   text-align: center;
   padding: 1rem 0;
-  margin-bottom: 0.75rem;
+}
+
+/* 分区 */
+.section-add,
+.section-players {
+  margin-top: 0.75rem;
+}
+
+.section-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  margin-bottom: 0.5rem;
 }
 
 /* 添加玩家行 */
@@ -700,8 +719,6 @@ onMounted(() => {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--border);
 }
 
 .player-input {
