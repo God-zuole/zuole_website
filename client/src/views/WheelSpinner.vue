@@ -1017,9 +1017,12 @@ onMounted(() => {
 
 .wheel-title-text {
   font-size: 1.5rem;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--accent);
+  text-shadow: 0 0 12px rgba(88, 166, 255, 0.3);
+  font-family: var(--font-mono);
+  text-transform: uppercase;
 }
 
 .wheel-title-input {
@@ -1028,12 +1031,14 @@ onMounted(() => {
   border-bottom: 2px solid var(--accent);
   text-align: center;
   font-size: 1.5rem;
-  font-weight: 800;
-  color: var(--text-primary);
+  font-weight: 700;
+  color: var(--accent);
   outline: none;
   padding: 0.2rem 0;
   width: 10ch;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.2em;
+  font-family: var(--font-mono);
+  text-shadow: 0 0 12px rgba(88, 166, 255, 0.3);
 }
 
 .wheel-container {
