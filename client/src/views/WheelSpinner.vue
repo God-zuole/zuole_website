@@ -339,12 +339,14 @@ function drawWheel() {
     let currentAngle = -Math.PI / 2;
     const sliceAngle = (2 * Math.PI) / total;
 
-    // 第一遍：填充所有扇形
+    // 第一遍：填充所有扇形（微小重叠消除缝隙）
+    const eps = 0.005;
     for (let s = 0; s < sliceOrder.length; s++) {
       const idx = sliceOrder[s];
+      const isLast = s === sliceOrder.length - 1;
       ctx.beginPath();
       ctx.moveTo(cx, cy);
-      ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
+      ctx.arc(cx, cy, radius, currentAngle - eps, currentAngle + sliceAngle + (isLast ? 0 : eps));
       ctx.closePath();
       ctx.fillStyle = idx === -1 ? '#2a2a2a' : players.value[idx].color;
       ctx.fill();
