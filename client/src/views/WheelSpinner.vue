@@ -38,52 +38,19 @@
       <div v-if="settingsOpen" class="modal-overlay" @click.self="settingsOpen = false">
         <div class="modal-box" @click.stop>
           <div class="modal-header">
-            <h3 class="modal-title">玩家设置</h3>
+            <span class="modal-title">玩家设置</span>
+            <span class="modal-subtitle">{{ players.length }}/10 · 剩余 {{ remainingShares }}</span>
             <button class="modal-close" @click="settingsOpen = false">✕</button>
           </div>
 
-          <!-- 整体份额 -->
-          <div class="shares-config">
-            <div class="shares-row" @click.stop="openPicker('total')">
-              <span class="config-label">总份额</span>
-              <span class="share-badge">{{ totalShares }}<span class="badge-icon">✎</span></span>
+          <!-- 总份额 -->
+          <div class="stepper-row">
+            <span class="stepper-label">总份额</span>
+            <div class="stepper">
+              <button class="stepper-btn" @click="decTotalShares" :disabled="totalShares <= 2">−</button>
+              <span class="stepper-value">{{ totalShares }}</span>
+              <button class="stepper-btn" @click="incTotalShares" :disabled="totalShares >= 100">+</button>
             </div>
-            <div class="shares-remain">
-              剩余 <strong>{{ remainingShares }}</strong>
-            </div>
-          </div>
-
-          <!-- 添加玩家表单 -->
-          <div class="player-form">
-            <div class="form-row">
-              <div class="color-select-wrapper" @click.stop>
-                <div
-                  class="color-select-dot"
-                  :style="{ background: newPlayerColor }"
-                  @click="colorSelectOpen = !colorSelectOpen"
-                />
-                <div v-if="colorSelectOpen" class="color-select-dropdown">
-                  <div
-                    v-for="color in presetColors"
-                    :key="color"
-                    class="color-option"
-                    :class="{ active: newPlayerColor === color }"
-                    :style="{ background: color }"
-                    @click="newPlayerColor = color; colorSelectOpen = false"
-                  />
-                </div>
-              </div>
-              <input
-                v-model="newPlayerName"
-                class="player-input"
-                placeholder="输入玩家名称"
-                maxlength="12"
-                @keyup.enter="addPlayer"
-              />
-            </div>
-            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">
-              ＋ 添加玩家 {{ players.length }}/10
-            </button>
           </div>
 
           <!-- 玩家列表 -->
@@ -93,7 +60,7 @@
               :key="index"
               class="player-item"
             >
-              <div class="color-tag-wrapper">
+              <div class="color-tag-wrapper" @click.stop>
                 <span
                   class="player-color-tag"
                   :style="{ background: player.color }"
@@ -111,42 +78,45 @@
                 </div>
               </div>
               <span class="player-name-text">{{ player.name }}</span>
-              <span
-                class="share-badge share-badge-sm"
-                @click.stop="openPicker('share', index)"
-              >×{{ player.share }}<span class="badge-icon">✎</span></span>
+              <div class="stepper stepper-sm">
+                <button class="stepper-btn" @click="decShare(index)" :disabled="player.share <= 1">−</button>
+                <span class="stepper-value">{{ player.share }}</span>
+                <button class="stepper-btn" @click="incShare(index)" :disabled="remainingShares <= 0">+</button>
+              </div>
               <button class="btn-remove" @click="removePlayer(index)">✕</button>
             </div>
           </div>
           <div v-else class="empty-hint">
-            还没有玩家，添加至少 2 位开始游戏
+            添加至少 2 位玩家开始游戏
           </div>
-        </div>
-      </div>
-    </Transition>
 
-    <!-- 浮动滚轮选择器 -->
-    <Transition name="picker-fade">
-      <div v-if="pickerOpen" class="picker-overlay" @click.self="closePicker">
-        <div class="picker-popup" :style="pickerStyle" @click.stop>
-          <div class="picker-popup-title">{{ pickerTitle }}</div>
-          <div class="picker-body">
-            <div class="picker-mask-top" />
-            <div class="picker-mask-bottom" />
-            <div
-              class="picker-track"
-              @mousedown.prevent="startPickerDrag"
-              @touchstart.prevent="startPickerDragTouch"
-              :style="{ transform: `translateY(${pickerOffset}px)` }"
-            >
-              <div
-                v-for="n in pickerMax"
-                :key="n"
-                class="picker-item"
-                :class="{ active: n === pickerValue }"
-              >{{ n }}</div>
+          <!-- 添加玩家 -->
+          <div class="add-player-row" v-if="players.length < 10">
+            <div class="color-tag-wrapper" @click.stop>
+              <span
+                class="player-color-tag"
+                :style="{ background: newPlayerColor }"
+                @click="colorSelectOpen = !colorSelectOpen"
+              />
+              <div v-if="colorSelectOpen" class="color-dropdown" @click.stop>
+                <div
+                  v-for="c in presetColors"
+                  :key="c"
+                  class="color-option"
+                  :class="{ active: newPlayerColor === c }"
+                  :style="{ background: c }"
+                  @click="newPlayerColor = c; colorSelectOpen = false"
+                />
+              </div>
             </div>
-            <div class="picker-highlight" />
+            <input
+              v-model="newPlayerName"
+              class="player-input"
+              placeholder="输入名称"
+              maxlength="12"
+              @keyup.enter="addPlayer"
+            />
+            <button class="btn-add" @click="addPlayer" :disabled="!canAdd">+</button>
           </div>
         </div>
       </div>
@@ -162,8 +132,6 @@ interface Player {
   color: string;
   share: number;
 }
-
-const ITEM_H = 32;
 
 const presetColors = [
   '#e53935', '#ff9800', '#fdd835', '#43a047',
@@ -196,108 +164,12 @@ const canSpin = computed(() => {
   return !spinning.value && players.value.length >= 2 && remainingShares.value === 0;
 });
 
-// ---- 浮动滚轮选择器 ----
+// ---- Stepper 操作 ----
 
-const pickerOpen = ref(false);
-const pickerType = ref<'total' | 'share'>('total');
-const pickerIndex = ref(0);
-const pickerMax = ref(100);
-const pickerValue = ref(10);
-const pickerTop = ref(0);
-const pickerLeft = ref(0);
-
-const pickerOffset = computed(() => -(pickerValue.value - 1) * ITEM_H);
-
-const pickerTitle = computed(() =>
-  pickerType.value === 'total' ? '总份额' : `${players.value[pickerIndex.value]?.name} 的份额`
-);
-
-const pickerStyle = computed(() => ({
-  top: pickerTop.value + 'px',
-  left: pickerLeft.value + 'px',
-}));
-
-function openPicker(type: 'total' | 'share', index = 0) {
-  pickerType.value = type;
-  pickerIndex.value = index;
-
-  if (type === 'total') {
-    pickerMax.value = 100;
-    pickerValue.value = totalShares.value;
-    // 定位到总份额那一行
-    const el = document.querySelector('.shares-row');
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      pickerTop.value = rect.bottom + 8;
-      pickerLeft.value = rect.left;
-    }
-  } else {
-    pickerMax.value = players.value[index].share + remainingShares.value;
-    pickerValue.value = players.value[index].share;
-    // 定位到对应玩家的 share-badge
-    const badges = document.querySelectorAll('.share-badge-sm');
-    const el = badges[index] as HTMLElement;
-    if (el) {
-      const rect = el.getBoundingClientRect();
-      pickerTop.value = rect.bottom + 6;
-      pickerLeft.value = rect.left - 20;
-    }
-  }
-
-  pickerOpen.value = true;
-}
-
-function closePicker() {
-  pickerOpen.value = false;
-}
-
-let dragStartY = 0;
-let dragStartOffset = 0;
-
-function startPickerDrag(e: MouseEvent) {
-  dragStartY = e.clientY;
-  dragStartOffset = pickerOffset.value;
-  document.addEventListener('mousemove', onPickerDrag);
-  document.addEventListener('mouseup', stopPickerDrag);
-}
-
-function startPickerDragTouch(e: TouchEvent) {
-  dragStartY = e.touches[0].clientY;
-  dragStartOffset = pickerOffset.value;
-  document.addEventListener('touchmove', onPickerDragTouch, { passive: false });
-  document.addEventListener('touchend', stopPickerDrag);
-}
-
-function onPickerDrag(e: MouseEvent) {
-  applyPickerDrag(e.clientY);
-}
-
-function onPickerDragTouch(e: TouchEvent) {
-  e.preventDefault();
-  applyPickerDrag(e.touches[0].clientY);
-}
-
-function applyPickerDrag(clientY: number) {
-  const delta = clientY - dragStartY;
-  const newOffset = dragStartOffset + delta;
-  const minOffset = -(pickerMax.value - 1) * ITEM_H;
-  const clamped = Math.max(minOffset, Math.min(0, newOffset));
-  pickerValue.value = Math.round(-clamped / ITEM_H) + 1;
-
-  if (pickerType.value === 'total') {
-    totalShares.value = Math.max(2, Math.min(100, pickerValue.value));
-  } else {
-    players.value[pickerIndex.value].share = Math.max(1, Math.min(pickerMax.value, pickerValue.value));
-  }
-  nextTick(drawWheel);
-}
-
-function stopPickerDrag() {
-  document.removeEventListener('mousemove', onPickerDrag);
-  document.removeEventListener('mouseup', stopPickerDrag);
-  document.removeEventListener('touchmove', onPickerDragTouch);
-  document.removeEventListener('touchend', stopPickerDrag);
-}
+function incTotalShares() { if (totalShares.value < 100) totalShares.value++; }
+function decTotalShares() { if (totalShares.value > 2) totalShares.value--; }
+function incShare(i: number) { if (remainingShares.value > 0) players.value[i].share++; }
+function decShare(i: number) { if (players.value[i].share > 1) players.value[i].share--; }
 
 // ---- 转盘绘制 ----
 
@@ -420,7 +292,6 @@ function changePlayerColor(index: number, color: string) {
 function closeAll() {
   editingColorIndex.value = -1;
   colorSelectOpen.value = false;
-  closePicker();
 }
 
 // ---- 转盘动画 ----
@@ -549,36 +420,49 @@ onMounted(() => {
   inset: 0;
   background: rgba(0, 0, 0, 0.5);
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: center;
   z-index: 100;
-  padding: 1rem;
 }
 
 .modal-box {
-  width: 360px;
+  width: 400px;
   max-width: 100%;
-  max-height: 80vh;
+  max-height: 85vh;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 16px 16px 0 0;
   padding: 1.25rem;
   overflow-y: auto;
+  animation: sheet-up 0.25s ease-out;
+}
+
+@keyframes sheet-up {
+  from { transform: translateY(100%); }
+  to   { transform: translateY(0); }
 }
 
 .modal-header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.5rem;
   margin-bottom: 1rem;
 }
 
 .modal-title {
   font-size: 1rem;
+  font-weight: 600;
   color: var(--text-primary);
 }
 
+.modal-subtitle {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+}
+
 .modal-close {
+  margin-left: auto;
   background: none;
   border: none;
   color: var(--text-secondary);
@@ -598,180 +482,102 @@ onMounted(() => {
 .modal-fade-leave-active { transition: opacity 0.15s; }
 .modal-fade-enter-from, .modal-fade-leave-to { opacity: 0; }
 
-/* 份额配置 */
-.shares-config {
-  display: flex;
-  flex-direction: column;
-  gap: 0.3rem;
-  margin-bottom: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
-}
-
-.shares-row {
+/* Stepper */
+.stepper-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  cursor: pointer;
-  padding: 0.2rem 0;
+  padding: 0.5rem 0;
+  margin-bottom: 0.75rem;
+  border-bottom: 1px solid var(--border);
 }
 
-.config-label {
+.stepper-label {
   font-size: 0.8rem;
   color: var(--text-secondary);
 }
 
-.shares-remain {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-}
-
-.shares-remain strong {
-  color: var(--accent);
-  font-family: var(--font-mono);
-}
-
-/* 份额徽章 */
-.share-badge {
-  display: inline-flex;
+.stepper {
+  display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 0.15rem 0.55rem;
-  border-radius: 6px;
-  background: var(--bg-tertiary);
+  gap: 0;
   border: 1px solid var(--border);
-  font-size: 0.9rem;
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.stepper-btn {
+  width: 32px;
+  height: 28px;
+  border: none;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stepper-btn:hover:not(:disabled) {
+  background: var(--accent);
+  color: #fff;
+}
+
+.stepper-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.stepper-value {
+  min-width: 36px;
+  text-align: center;
+  font-size: 0.85rem;
   font-weight: 600;
   font-family: var(--font-mono);
   color: var(--text-primary);
-  cursor: pointer;
-  transition: all 0.15s;
-  user-select: none;
+  background: var(--bg-secondary);
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  line-height: 28px;
 }
 
-.share-badge:hover {
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.share-badge-sm {
-  font-size: 0.8rem;
-  padding: 0.1rem 0.4rem;
-}
-
-.badge-icon {
-  font-size: 0.65rem;
-  opacity: 0.4;
-  transition: opacity 0.15s;
-}
-
-.share-badge:hover .badge-icon {
-  opacity: 0.8;
-}
-
-/* 添加表单 */
-.player-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  margin-bottom: 1rem;
-}
-
-.form-row {
-  display: flex;
-  gap: 0.5rem;
-  align-items: center;
-}
-
-.color-select-wrapper {
-  position: relative;
+.stepper-sm {
   flex-shrink: 0;
 }
 
-.color-select-dot {
-  width: 32px;
-  height: 32px;
-  border-radius: 6px;
-  cursor: pointer;
-  border: 2px solid var(--border);
-  transition: all 0.15s;
-}
-
-.color-select-dot:hover {
-  border-color: var(--accent);
-  transform: scale(1.1);
-}
-
-.color-select-dropdown {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 6px;
-  background: var(--bg-secondary);
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-  z-index: 20;
-}
-
-.player-input {
-  flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--bg-tertiary);
-  color: var(--text-primary);
+.stepper-sm .stepper-btn {
+  width: 26px;
+  height: 24px;
   font-size: 0.9rem;
-  outline: none;
-  box-sizing: border-box;
 }
 
-.player-input:focus {
-  border-color: var(--accent);
-}
-
-.btn-add {
-  width: 100%;
-  padding: 0.5rem;
-  border: 1px dashed var(--border);
-  border-radius: 6px;
-  background: transparent;
-  color: var(--accent);
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.btn-add:hover:not(:disabled) {
-  background: rgba(88, 166, 255, 0.1);
-  border-color: var(--accent);
-}
-
-.btn-add:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.stepper-sm .stepper-value {
+  min-width: 28px;
+  font-size: 0.8rem;
+  line-height: 24px;
 }
 
 /* 玩家列表 */
 .player-list {
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  max-height: 300px;
-  overflow-y: auto;
+  gap: 2px;
+  margin-bottom: 0.75rem;
 }
 
 .player-item {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.4rem 0.6rem;
+  padding: 0.45rem 0.5rem;
   background: var(--bg-tertiary);
   border-radius: 6px;
 }
+
+.player-item:first-child { border-radius: 6px 6px 4px 4px; }
+.player-item:last-child { border-radius: 4px 4px 6px 6px; }
 
 .color-tag-wrapper {
   position: relative;
@@ -779,8 +585,8 @@ onMounted(() => {
 }
 
 .player-color-tag {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
   border-radius: 50%;
   display: block;
   cursor: pointer;
@@ -839,10 +645,11 @@ onMounted(() => {
   border: none;
   color: var(--text-secondary);
   cursor: pointer;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   padding: 0.15rem 0.3rem;
   border-radius: 4px;
   transition: all 0.15s;
+  flex-shrink: 0;
 }
 
 .btn-remove:hover {
@@ -855,107 +662,60 @@ onMounted(() => {
   color: var(--text-secondary);
   text-align: center;
   padding: 1rem 0;
+  margin-bottom: 0.75rem;
 }
 
-/* ---- 浮动滚轮 ---- */
-.picker-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
+/* 添加玩家行 */
+.add-player-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
 }
 
-.picker-popup {
-  position: fixed;
-  background: var(--bg-secondary);
+.player-input {
+  flex: 1;
+  padding: 0.4rem 0.6rem;
   border: 1px solid var(--border);
-  border-radius: 10px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-  padding: 0.5rem 0.75rem 0.6rem;
-  z-index: 51;
-  min-width: 80px;
-}
-
-.picker-popup-title {
-  font-size: 0.7rem;
-  color: var(--text-secondary);
-  text-align: center;
-  margin-bottom: 0.35rem;
-}
-
-.picker-body {
-  position: relative;
-  height: 96px;
-  overflow: hidden;
   border-radius: 6px;
   background: var(--bg-tertiary);
-  cursor: ns-resize;
-  user-select: none;
-  touch-action: none;
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  outline: none;
+  box-sizing: border-box;
 }
 
-.picker-track {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 32px;
-  transition: transform 0.06s ease-out;
+.player-input:focus {
+  border-color: var(--accent);
 }
 
-.picker-item {
+.btn-add {
+  width: 32px;
   height: 32px;
+  flex-shrink: 0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--accent);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.2s;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 0.9rem;
-  font-family: var(--font-mono);
-  color: var(--text-secondary);
+}
+
+.btn-add:hover:not(:disabled) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+
+.btn-add:disabled {
   opacity: 0.3;
+  cursor: not-allowed;
 }
-
-.picker-item.active {
-  font-size: 1.1rem;
-  font-weight: 700;
-  color: var(--accent);
-  opacity: 1;
-}
-
-.picker-highlight {
-  position: absolute;
-  top: 50%;
-  left: 0;
-  right: 0;
-  height: 32px;
-  transform: translateY(-50%);
-  border-top: 1px solid var(--border);
-  border-bottom: 1px solid var(--border);
-  pointer-events: none;
-}
-
-.picker-mask-top {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 32px;
-  background: linear-gradient(to bottom, var(--bg-tertiary), transparent);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.picker-mask-bottom {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  height: 32px;
-  background: linear-gradient(to top, var(--bg-tertiary), transparent);
-  pointer-events: none;
-  z-index: 2;
-}
-
-.picker-fade-enter-active { transition: opacity 0.15s; }
-.picker-fade-leave-active { transition: opacity 0.1s; }
-.picker-fade-enter-from, .picker-fade-leave-to { opacity: 0; }
 
 /* 转盘区域 */
 .wheel-area {
@@ -1059,6 +819,23 @@ onMounted(() => {
 .pop-enter-from { opacity: 0; transform: scale(0.8) translateY(10px); }
 .pop-leave-to { opacity: 0; transform: scale(0.9); }
 
+/* 桌面端弹窗居中 */
+@media (min-width: 701px) {
+  .modal-overlay {
+    align-items: center;
+  }
+
+  .modal-box {
+    border-radius: 16px;
+    animation: modal-pop 0.2s ease-out;
+  }
+
+  @keyframes modal-pop {
+    from { opacity: 0; transform: scale(0.95); }
+    to   { opacity: 1; transform: scale(1); }
+  }
+}
+
 @media (max-width: 700px) {
   .wheel-container {
     width: 320px;
@@ -1068,10 +845,6 @@ onMounted(() => {
   .wheel-canvas {
     width: 320px;
     height: 320px;
-  }
-
-  .modal-box {
-    width: 100%;
   }
 }
 </style>
