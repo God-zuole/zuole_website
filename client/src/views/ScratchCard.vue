@@ -78,6 +78,7 @@
 
       <!-- 操作按钮 -->
       <div v-if="ticketLoaded" class="actions">
+        <button @click="resetCard" class="btn-primary">🎫 再来一张</button>
         <button
           v-if="!gameData.revealed"
           @click="revealAll"
@@ -480,6 +481,17 @@ function revealAll() {
 
   gameData.revealed = true;
   showResult.value = true;
+}
+
+// 返回兑换码输入
+function resetCard() {
+  ticketLoaded.value = false;
+  codeInput.value = '';
+  codeError.value = '';
+  gameData.marbles = [];
+  gameData.winningBalls = [];
+  gameData.revealed = false;
+  showResult.value = false;
 }
 
 // 输入兑换码加载彩票
