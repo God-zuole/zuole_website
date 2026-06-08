@@ -285,7 +285,6 @@ function drawWheel() {
       ctx.fillStyle = player.color;
       ctx.fill();
 
-      // 只画玩家之间的分隔线
       ctx.strokeStyle = 'rgba(255,255,255,0.3)';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -299,6 +298,21 @@ function drawWheel() {
       }
       currentAngle += sliceAngle;
     }
+
+    // 空位
+    const used = usedShares.value;
+    if (used < total) {
+      const emptyAngle = (2 * Math.PI * (total - used)) / total;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, radius, currentAngle, currentAngle + emptyAngle);
+      ctx.closePath();
+      ctx.fillStyle = '#2a2a2a';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.15)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
   } else {
     // 分裂模式：每个份额独立扇区
     const sliceOrder = getSliceOrder();
@@ -306,12 +320,12 @@ function drawWheel() {
     const sliceAngle = (2 * Math.PI) / total;
 
     for (let s = 0; s < sliceOrder.length; s++) {
-      const player = players.value[sliceOrder[s]];
+      const idx = sliceOrder[s];
       ctx.beginPath();
       ctx.moveTo(cx, cy);
       ctx.arc(cx, cy, radius, currentAngle, currentAngle + sliceAngle);
       ctx.closePath();
-      ctx.fillStyle = player.color;
+      ctx.fillStyle = idx === -1 ? '#2a2a2a' : players.value[idx].color;
       ctx.fill();
 
       ctx.strokeStyle = 'rgba(255,255,255,0.3)';
@@ -327,9 +341,9 @@ function drawWheel() {
     for (let s = 1; s <= sliceOrder.length; s++) {
       if (s === sliceOrder.length || sliceOrder[s] !== sliceOrder[segStart]) {
         const segLen = s - segStart;
-        const player = players.value[sliceOrder[segStart]];
-        if (segLen >= total * 0.06) {
-          drawPlayerLabel(ctx, cx, cy, radius, drawAngle, sliceAngle * segLen, player.name);
+        const idx = sliceOrder[segStart];
+        if (idx !== -1 && segLen >= total * 0.06) {
+          drawPlayerLabel(ctx, cx, cy, radius, drawAngle, sliceAngle * segLen, players.value[idx].name);
         }
         drawAngle += sliceAngle * segLen;
         segStart = s;
@@ -346,26 +360,39 @@ function drawWheel() {
 
 // ---- 辅助函数 ----
 
-/** 获取转盘上每个份额位置对应的玩家索引 */
+/** 获取转盘上每个份额位置对应的玩家索引，-1 表示空位 */
 function getSliceOrder(): number[] {
   const n = players.value.length;
+  const total = totalShares.value;
+  const used = usedShares.value;
+
   if (!splitMode.value || n === 0) {
-    // 正常模式：按顺序排列
+    // 正常模式：按顺序排列，剩余为空位
     const order: number[] = [];
     for (let i = 0; i < n; i++) {
       for (let s = 0; s < players.value[i].share; s++) {
         order.push(i);
       }
     }
+    while (order.length < total) order.push(-1);
     return order;
   }
 
-  // 分裂模式：round-robin 交替排列
+  // 分裂模式：round-robin 交替排列，空位均匀插入
   const order: number[] = [];
   const remaining = players.value.map(p => p.share);
-  const total = totalShares.value;
+  let emptyLeft = total - used;
 
   for (let t = 0; t < total; t++) {
+    // 还有空位时，按比例插入
+    if (emptyLeft > 0) {
+      const slotsLeft = total - t;
+      if (Math.random() < emptyLeft / slotsLeft) {
+        order.push(-1);
+        emptyLeft--;
+        continue;
+      }
+    }
     // 选剩余份额最多的玩家
     let best = -1;
     let bestRemain = -1;
@@ -375,8 +402,12 @@ function getSliceOrder(): number[] {
         best = i;
       }
     }
-    order.push(best);
-    remaining[best]--;
+    if (best === -1) {
+      order.push(-1);
+    } else {
+      order.push(best);
+      remaining[best]--;
+    }
   }
 
   return order;
@@ -460,13 +491,14 @@ function spin() {
   const total = totalShares.value;
   const sliceOrder = getSliceOrder();
 
-  // 随机选一个份额位置
-  const rand = Math.floor(Math.random() * total);
-  const winnerIndex = sliceOrder[rand];
+  // 随机选一个非空的份额位置
+  const filled = sliceOrder.map((idx, pos) => ({ idx, pos })).filter(s => s.idx !== -1);
+  const pick = filled[Math.floor(Math.random() * filled.length)];
+  const winnerIndex = pick.idx;
   const sliceAngle = 360 / total;
 
   // 计算该份额的中心角度
-  const sliceCenter = (rand + 0.5) * sliceAngle;
+  const sliceCenter = (pick.pos + 0.5) * sliceAngle;
   const targetBase = 360 - sliceCenter;
 
   const maxJitter = sliceAngle * 0.35;
