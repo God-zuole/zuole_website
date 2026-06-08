@@ -43,7 +43,7 @@
             <button class="modal-close" @click="settingsOpen = false">✕</button>
           </div>
 
-          <!-- 总份额 -->
+          <!-- 总份额 & 分裂 -->
           <div class="stepper-row">
             <span class="stepper-label">总份额</span>
             <div class="stepper">
@@ -51,6 +51,12 @@
               <span class="stepper-value">{{ totalShares }}</span>
               <button class="stepper-btn" @mousedown.prevent="startRepeat(incTotalShares)" @mouseup="clearRepeat" @mouseleave="clearRepeat" @touchstart.prevent="startRepeat(incTotalShares)" @touchend="clearRepeat" :disabled="totalShares >= 50">+</button>
             </div>
+            <label class="toggle-label">
+              <span class="toggle-text">分裂</span>
+              <span class="toggle-switch" :class="{ on: splitMode }" @click="splitMode = !splitMode">
+                <span class="toggle-knob" />
+              </span>
+            </label>
           </div>
 
           <!-- 添加玩家 -->
@@ -160,6 +166,7 @@ const newPlayerColor = ref(presetColors[0]);
 const editingColorIndex = ref(-1);
 const settingsOpen = ref(false);
 const colorSelectOpen = ref(false);
+const splitMode = ref(false);
 const colorDropdownStyle = ref<Record<string, string>>({});
 const playerDropdownStyle = ref<Record<string, string>>({});
 
@@ -263,11 +270,12 @@ function drawWheel() {
   }
 
   const total = totalShares.value;
+  const sliceOrder = getSliceOrder();
   let currentAngle = -Math.PI / 2;
 
-  for (let i = 0; i < players.value.length; i++) {
-    const player = players.value[i];
-    const sliceAngle = (2 * Math.PI * player.share) / total;
+  for (let s = 0; s < sliceOrder.length; s++) {
+    const player = players.value[sliceOrder[s]];
+    const sliceAngle = (2 * Math.PI) / total;
     const startAngle = currentAngle;
     const endAngle = currentAngle + sliceAngle;
 
@@ -282,29 +290,36 @@ function drawWheel() {
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    if (player.share >= total * 0.06) {
-      const midAngle = startAngle + sliceAngle / 2;
-      const textRadius = radius * 0.62;
-      const tx = cx + Math.cos(midAngle) * textRadius;
-      const ty = cy + Math.sin(midAngle) * textRadius;
-
-      ctx.save();
-      ctx.translate(tx, ty);
-      ctx.rotate(midAngle + Math.PI / 2);
-      ctx.fillStyle = '#fff';
-      ctx.font = 'bold 14px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.shadowColor = 'rgba(0,0,0,0.5)';
-      ctx.shadowBlur = 3;
-
-      const name = player.name;
-      if (name.length > 5) ctx.font = 'bold 12px sans-serif';
-      ctx.fillText(name, 0, 0);
-      ctx.restore();
-    }
-
     currentAngle = endAngle;
+  }
+
+  // 合并连续同色扇区绘制文字（合并模式）或每个份额单独绘制（分裂模式）
+  if (!splitMode.value) {
+    let drawAngle = -Math.PI / 2;
+    for (let i = 0; i < players.value.length; i++) {
+      const player = players.value[i];
+      const sliceAngle = (2 * Math.PI * player.share) / total;
+      if (player.share >= total * 0.06) {
+        drawPlayerLabel(ctx, cx, cy, radius, drawAngle, sliceAngle, player.name);
+      }
+      drawAngle += sliceAngle;
+    }
+  } else {
+    let drawAngle = -Math.PI / 2;
+    const sliceAngle = (2 * Math.PI) / total;
+    // 合并连续同色段
+    let segStart = 0;
+    for (let s = 1; s <= sliceOrder.length; s++) {
+      if (s === sliceOrder.length || sliceOrder[s] !== sliceOrder[segStart]) {
+        const segLen = s - segStart;
+        const player = players.value[sliceOrder[segStart]];
+        if (segLen >= total * 0.06) {
+          drawPlayerLabel(ctx, cx, cy, radius, drawAngle, sliceAngle * segLen, player.name);
+        }
+        drawAngle += sliceAngle * segLen;
+        segStart = s;
+      }
+    }
   }
 
   ctx.beginPath();
@@ -312,6 +327,66 @@ function drawWheel() {
   ctx.strokeStyle = 'rgba(255,255,255,0.15)';
   ctx.lineWidth = 4;
   ctx.stroke();
+}
+
+// ---- 辅助函数 ----
+
+/** 获取转盘上每个份额位置对应的玩家索引 */
+function getSliceOrder(): number[] {
+  const n = players.value.length;
+  if (!splitMode.value || n === 0) {
+    // 正常模式：按顺序排列
+    const order: number[] = [];
+    for (let i = 0; i < n; i++) {
+      for (let s = 0; s < players.value[i].share; s++) {
+        order.push(i);
+      }
+    }
+    return order;
+  }
+
+  // 分裂模式：round-robin 交替排列
+  const order: number[] = [];
+  const remaining = players.value.map(p => p.share);
+  const total = totalShares.value;
+
+  for (let t = 0; t < total; t++) {
+    // 选剩余份额最多的玩家
+    let best = -1;
+    let bestRemain = -1;
+    for (let i = 0; i < n; i++) {
+      if (remaining[i] > bestRemain) {
+        bestRemain = remaining[i];
+        best = i;
+      }
+    }
+    order.push(best);
+    remaining[best]--;
+  }
+
+  return order;
+}
+
+/** 在扇区上绘制玩家名称 */
+function drawPlayerLabel(ctx: CanvasRenderingContext2D, cx: number, cy: number, radius: number, startAngle: number, sliceAngle: number, name: string) {
+  const midAngle = startAngle + sliceAngle / 2;
+  const textRadius = radius * 0.62;
+  const tx = cx + Math.cos(midAngle) * textRadius;
+  const ty = cy + Math.sin(midAngle) * textRadius;
+
+  ctx.save();
+  ctx.translate(tx, ty);
+  ctx.rotate(midAngle + Math.PI / 2);
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 14px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 3;
+
+  if (name.length > 5) ctx.font = 'bold 12px sans-serif';
+  ctx.fillText(name, 0, 0);
+  ctx.restore();
 }
 
 // ---- 玩家操作 ----
@@ -368,26 +443,18 @@ function spin() {
   winner.value = null;
 
   const total = totalShares.value;
+  const sliceOrder = getSliceOrder();
 
-  const rand = Math.random() * total;
-  let cumulative = 0;
-  let winnerIndex = 0;
-  for (let i = 0; i < players.value.length; i++) {
-    cumulative += players.value[i].share;
-    if (rand < cumulative) {
-      winnerIndex = i;
-      break;
-    }
-  }
+  // 随机选一个份额位置
+  const rand = Math.floor(Math.random() * total);
+  const winnerIndex = sliceOrder[rand];
+  const sliceAngle = 360 / total;
 
-  let angleBefore = 0;
-  for (let i = 0; i < winnerIndex; i++) {
-    angleBefore += players.value[i].share;
-  }
-  const winnerCenter = (angleBefore + players.value[winnerIndex].share / 2) / total * 360;
-  const targetBase = 360 - winnerCenter;
+  // 计算该份额的中心角度
+  const sliceCenter = (rand + 0.5) * sliceAngle;
+  const targetBase = 360 - sliceCenter;
 
-  const maxJitter = (players.value[winnerIndex].share / total) * 360 * 0.35;
+  const maxJitter = sliceAngle * 0.35;
   const jitter = (Math.random() - 0.5) * 2 * maxJitter;
 
   const extraTurns = (5 + Math.floor(Math.random() * 4)) * 360;
@@ -551,7 +618,7 @@ onMounted(() => {
 .stepper-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 0.75rem;
   padding: 0.5rem 0;
   margin-bottom: 0.75rem;
   border-bottom: 1px solid var(--border);
@@ -560,6 +627,50 @@ onMounted(() => {
 .stepper-label {
   font-size: 0.8rem;
   color: var(--text-secondary);
+}
+
+.toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  cursor: pointer;
+}
+
+.toggle-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.toggle-switch {
+  width: 36px;
+  height: 20px;
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  position: relative;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.toggle-switch.on {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.toggle-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+
+.toggle-switch.on .toggle-knob {
+  transform: translateX(16px);
 }
 
 .stepper {
