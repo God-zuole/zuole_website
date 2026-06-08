@@ -3,13 +3,16 @@
     <div class="game-layout">
       <!-- 转盘区域 -->
       <div class="wheel-area">
-        <div class="wheel-title" :class="{ editing: titleEditing }">
+        <div class="wheel-title" @click="startEditTitle">
+          <span v-if="!titleEditing" class="wheel-title-text">{{ wheelTitle }}</span>
           <input
+            v-else
+            ref="titleInputRef"
             class="wheel-title-input"
             v-model="wheelTitle"
-            @focus="titleEditing = true"
-            @blur="titleEditing = false"
             maxlength="20"
+            @blur="titleEditing = false"
+            @keyup.enter="titleEditing = false"
           />
         </div>
         <div class="wheel-container">
@@ -178,6 +181,12 @@ const colorSelectOpen = ref(false);
 const splitMode = ref(false);
 const wheelTitle = ref('超级大转盘');
 const titleEditing = ref(false);
+const titleInputRef = ref<HTMLInputElement | null>(null);
+
+function startEditTitle() {
+  titleEditing.value = true;
+  nextTick(() => titleInputRef.value?.focus());
+}
 const colorDropdownStyle = ref<Record<string, string>>({});
 const playerDropdownStyle = ref<Record<string, string>>({});
 
@@ -987,43 +996,32 @@ onMounted(() => {
 }
 
 .wheel-title {
-  text-align: center;
+  cursor: pointer;
+  padding: 0.2rem 0;
+}
+
+.wheel-title-text {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  background: linear-gradient(135deg, var(--accent), #e040fb, #ffd740);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
 }
 
 .wheel-title-input {
   background: transparent;
-  border: 2px solid transparent;
-  border-radius: 8px;
+  border: none;
+  border-bottom: 2px solid var(--accent);
   text-align: center;
-  font-size: 1.8rem;
+  font-size: 1.5rem;
   font-weight: 800;
   color: var(--text-primary);
   outline: none;
-  padding: 0.2rem 0.8rem;
-  cursor: pointer;
-  transition: all 0.2s;
-  letter-spacing: 0.08em;
-  background-image: linear-gradient(135deg, var(--accent), #e040fb, #ffd740);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  max-width: 100%;
-  box-sizing: border-box;
-}
-
-.wheel-title-input:hover {
-  border-color: var(--border);
-}
-
-.wheel-title-input:focus {
-  border-color: var(--accent);
-  background-image: none;
-  -webkit-text-fill-color: var(--text-primary);
-}
-
-.wheel-title.editing .wheel-title-input {
-  background-image: none;
-  -webkit-text-fill-color: var(--text-primary);
+  padding: 0.2rem 0;
+  width: 10ch;
+  letter-spacing: 0.1em;
 }
 
 .wheel-container {
