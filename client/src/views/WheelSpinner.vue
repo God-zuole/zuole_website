@@ -47,9 +47,9 @@
           <div class="stepper-row">
             <span class="stepper-label">总份额</span>
             <div class="stepper">
-              <button class="stepper-btn" @click="decTotalShares" :disabled="totalShares <= 2 || usedShares >= totalShares">−</button>
+              <button class="stepper-btn" @mousedown.prevent="startRepeat(decTotalShares)" @mouseup="clearRepeat" @mouseleave="clearRepeat" @touchstart.prevent="startRepeat(decTotalShares)" @touchend="clearRepeat" :disabled="totalShares <= 2 || usedShares >= totalShares">−</button>
               <span class="stepper-value">{{ totalShares }}</span>
-              <button class="stepper-btn" @click="incTotalShares" :disabled="totalShares >= 50">+</button>
+              <button class="stepper-btn" @mousedown.prevent="startRepeat(incTotalShares)" @mouseup="clearRepeat" @mouseleave="clearRepeat" @touchstart.prevent="startRepeat(incTotalShares)" @touchend="clearRepeat" :disabled="totalShares >= 50">+</button>
             </div>
           </div>
 
@@ -118,9 +118,9 @@
                   @click.stop
                 />
                 <div class="stepper stepper-sm">
-                  <button class="stepper-btn" @click="decShare(index)" :disabled="player.share <= 1">−</button>
+                  <button class="stepper-btn" @mousedown.prevent="startRepeat(() => decShare(index))" @mouseup="clearRepeat" @mouseleave="clearRepeat" @touchstart.prevent="startRepeat(() => decShare(index))" @touchend="clearRepeat" :disabled="player.share <= 1">−</button>
                   <span class="stepper-value">{{ player.share }}</span>
-                  <button class="stepper-btn" @click="incShare(index)" :disabled="remainingShares <= 0">+</button>
+                  <button class="stepper-btn" @mousedown.prevent="startRepeat(() => incShare(index))" @mouseup="clearRepeat" @mouseleave="clearRepeat" @touchstart.prevent="startRepeat(() => incShare(index))" @touchend="clearRepeat" :disabled="remainingShares <= 0">+</button>
                 </div>
                 <button class="btn-remove" @click="removePlayer(index)">✕</button>
               </div>
@@ -182,10 +182,27 @@ const canSpin = computed(() => {
 
 // ---- Stepper 操作 ----
 
-function incTotalShares() { if (totalShares.value < 100) totalShares.value++; }
-function decTotalShares() { if (totalShares.value > 2) totalShares.value--; }
+function incTotalShares() { if (totalShares.value < 50) totalShares.value++; }
+function decTotalShares() { if (totalShares.value > 2 && usedShares.value < totalShares.value) totalShares.value--; }
 function incShare(i: number) { if (remainingShares.value > 0) players.value[i].share++; }
 function decShare(i: number) { if (players.value[i].share > 1) players.value[i].share--; }
+
+// 长按连续触发
+let repeatTimer: ReturnType<typeof setInterval> | null = null;
+let repeatDelayTimer: ReturnType<typeof setTimeout> | null = null;
+
+function startRepeat(fn: () => void) {
+  fn();
+  clearRepeat();
+  repeatDelayTimer = setTimeout(() => {
+    repeatTimer = setInterval(fn, 100);
+  }, 400);
+}
+
+function clearRepeat() {
+  if (repeatDelayTimer) { clearTimeout(repeatDelayTimer); repeatDelayTimer = null; }
+  if (repeatTimer) { clearInterval(repeatTimer); repeatTimer = null; }
+}
 
 function openColorDropdown(e: Event) {
   const el = e.currentTarget as HTMLElement;
@@ -567,6 +584,8 @@ onMounted(() => {
   align-items: center;
   justify-content: center;
   touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .stepper-btn:hover:not(:disabled) {
