@@ -497,14 +497,14 @@ onMounted(() => {
 
 .game-layout {
   display: flex;
+  flex-direction: column;
   gap: 2rem;
-  justify-content: center;
-  align-items: flex-start;
-  flex-wrap: wrap;
+  align-items: center;
 }
 
 .control-panel {
-  width: 280px;
+  width: 380px;
+  max-width: 100%;
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: 12px;
@@ -966,11 +966,6 @@ onMounted(() => {
 .pop-leave-to { opacity: 0; transform: scale(0.9); }
 
 @media (max-width: 700px) {
-  .game-layout {
-    flex-direction: column;
-    align-items: center;
-  }
-
   .control-panel {
     width: 100%;
     max-width: 380px;
