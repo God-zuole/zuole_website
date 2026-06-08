@@ -13,6 +13,7 @@
       <button class="btn-primary" @click="loadTicket" :disabled="loadingCode">
         {{ loadingCode ? '加载中...' : '刮卡' }}
       </button>
+      <button class="btn-secondary" @click="playDemo" :disabled="loadingCode">试玩</button>
       <span v-if="codeError" class="code-error">{{ codeError }}</span>
     </div>
 
@@ -105,7 +106,7 @@
 <script setup lang="ts">
 import { ref, nextTick, reactive, computed } from 'vue';
 import superMarbleImg from '../../../pic/刮刮乐-超级弹珠.jpg';
-import { getLotteryByCode } from '../api';
+import { getLotteryByCode, getRandomLotteryTicket } from '../api';
 
 // ============ 类型定义 ============
 interface MarbleData {
@@ -464,6 +465,27 @@ function revealAll() {
 
   gameData.revealed = true;
   showResult.value = true;
+}
+
+// 试玩：随机取一张彩票
+async function playDemo() {
+  codeError.value = '';
+  loadingCode.value = true;
+  try {
+    const ticket = await getRandomLotteryTicket();
+    codeInput.value = ticket.redemption_code;
+    const data = buildGame(ticket);
+    gameData.marbles = data.marbles;
+    gameData.winningBalls = data.winningBalls;
+    gameData.revealed = false;
+    showResult.value = false;
+    ticketLoaded.value = true;
+    initOverlay();
+  } catch (err: any) {
+    codeError.value = err.response?.data?.error || '获取失败';
+  } finally {
+    loadingCode.value = false;
+  }
 }
 
 // 输入兑换码加载彩票
