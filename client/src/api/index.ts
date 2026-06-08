@@ -199,6 +199,17 @@ export async function getRandomLotteryTicket(): Promise<LotteryTicket> {
   return data;
 }
 
+export interface DemoLotteryTicket {
+  winning_numbers: number[];
+  grid_numbers: number[];
+  prizes: number[];
+}
+
+export async function getDemoLotteryTicket(): Promise<DemoLotteryTicket> {
+  const { data } = await api.get('/lottery/demo');
+  return data;
+}
+
 export async function getLotteryByCode(code: string): Promise<LotteryTicket> {
   const { data } = await api.get(`/lottery/${code}`);
   return data;

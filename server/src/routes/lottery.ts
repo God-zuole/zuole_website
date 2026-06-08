@@ -3,6 +3,28 @@ import pool from '../db';
 
 const router = Router();
 
+// 试玩：随机获取一张彩票数据（不暴露兑换码）
+router.get('/demo', async (_req: Request, res: Response) => {
+  try {
+    const [rows] = await pool.query(
+      'SELECT winning_numbers, grid_numbers, prizes FROM lottery_tickets WHERE is_redeemed = 0 ORDER BY RAND() LIMIT 1'
+    );
+    const tickets = rows as any[];
+    if (tickets.length === 0) {
+      return res.status(404).json({ error: '没有可用的彩票' });
+    }
+    const t = tickets[0];
+    res.json({
+      winning_numbers: typeof t.winning_numbers === 'string' ? JSON.parse(t.winning_numbers) : t.winning_numbers,
+      grid_numbers: typeof t.grid_numbers === 'string' ? JSON.parse(t.grid_numbers) : t.grid_numbers,
+      prizes: typeof t.prizes === 'string' ? JSON.parse(t.prizes) : t.prizes,
+    });
+  } catch (err) {
+    console.error('获取试玩彩票失败:', err);
+    res.status(500).json({ error: '服务器错误' });
+  }
+});
+
 // 随机获取一张未兑换的彩票
 router.get('/random', async (_req: Request, res: Response) => {
   try {

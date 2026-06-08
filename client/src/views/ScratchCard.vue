@@ -111,7 +111,7 @@
 <script setup lang="ts">
 import { ref, nextTick, reactive, computed } from 'vue';
 import superMarbleImg from '../../../pic/刮刮乐-超级弹珠.jpg';
-import { getLotteryByCode, getRandomLotteryTicket } from '../api';
+import { getLotteryByCode, getDemoLotteryTicket } from '../api';
 
 // ============ 类型定义 ============
 interface MarbleData {
@@ -472,13 +472,13 @@ function revealAll() {
   showResult.value = true;
 }
 
-// 试玩：随机取一张彩票
+// 试玩：随机取一张彩票（不暴露兑换码）
 async function playDemo() {
   codeError.value = '';
   loadingCode.value = true;
   try {
-    const ticket = await getRandomLotteryTicket();
-    codeInput.value = ticket.redemption_code;
+    const ticket = await getDemoLotteryTicket();
+    codeInput.value = '';
     const data = buildGame(ticket);
     gameData.marbles = data.marbles;
     gameData.winningBalls = data.winningBalls;
