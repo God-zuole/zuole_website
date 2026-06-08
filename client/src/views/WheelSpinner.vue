@@ -1019,10 +1019,7 @@ onMounted(() => {
   font-size: 1.5rem;
   font-weight: 800;
   letter-spacing: 0.1em;
-  background: linear-gradient(135deg, var(--accent), #e040fb, #ffd740);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--text-primary);
 }
 
 .wheel-title-input {
