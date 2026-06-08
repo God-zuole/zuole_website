@@ -39,7 +39,7 @@ onMounted(loadRecent);
 
 <style scoped>
 .home {
-  max-width: 720px;
+  max-width: 860px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
